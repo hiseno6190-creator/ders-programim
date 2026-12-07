@@ -758,25 +758,47 @@ Future<void> editPeriod(int index) async {
         ),
         const SizedBox(height: 10),
         
-SingleChildScrollView(
-  scrollDirection: Axis.horizontal,
+Container(
+  margin: const EdgeInsets.only(bottom: 4),
+  decoration: BoxDecoration(
+    color: Colors.blue.shade50,
+    borderRadius: BorderRadius.circular(10),
+  ),
   child: Row(
     children: List.generate(days.length, (index) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: ChoiceChip(
-          label: Text(days[index]),
-          selected: selectedDayIndex == index,
-          onSelected: (selected) {
+      final selected = selectedDayIndex == index;
+
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
             setState(() {
               selectedDayIndex = index;
             });
           },
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: BoxDecoration(
+              color: selected
+                  ? const Color(0xFF1976D2)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              days[index],
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: selected ? Colors.white : Colors.blueGrey,
+              ),
+            ),
+          ),
         ),
       );
     }),
   ),
 ),
+const SizedBox(height: 6),
 const SizedBox(height: 16),
 Text(
   '${days[selectedDayIndex]} Günü Ders Programı',
