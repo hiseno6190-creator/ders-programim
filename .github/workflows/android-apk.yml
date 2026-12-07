@@ -20,6 +20,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Android proje dosyalarını hazırla
+        run: |
+          flutter create --platforms=android --project-name=ders_programim --org com.dersprogramim /tmp/ders_programim
+          cp -r /tmp/ders_programim/android .
+          sed -i 's/android:label="ders_programim"/android:label="Ders Programım"/' android/app/src/main/AndroidManifest.xml
+
       - name: Paketleri yükle
         run: flutter pub get
 
