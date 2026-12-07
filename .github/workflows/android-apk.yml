@@ -26,6 +26,45 @@ jobs:
           cp -r /tmp/ders_programim/android .
           sed -i 's/android:label="ders_programim"/android:label="Ders Programım"/' android/app/src/main/AndroidManifest.xml
 
+      - name: Android desugaring ayarını etkinleştir
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          kotlin = p.exists()
+
+          if not kotlin:
+              p = Path("android/app/build.gradle")
+
+          s = p.read_text()
+
+          if kotlin:
+              s = s.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                  1
+              )
+              s = s.replace(
+                  "dependencies {",
+                  'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+                  1
+              )
+          else:
+              s = s.replace(
+                  "compileOptions {",
+                  "compileOptions {\n        coreLibraryDesugaringEnabled true",
+                  1
+              )
+              s = s.replace(
+                  "dependencies {",
+                  "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'",
+                  1
+              )
+
+          p.write_text(s)
+          PY
+          
       - name: Paketleri yükle
         run: flutter pub get
 
