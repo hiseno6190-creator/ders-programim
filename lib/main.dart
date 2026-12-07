@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -94,6 +95,9 @@ class _MainPageState extends State<MainPage> {
   bool preLessonNotification = true;
   bool dailyNotification = true;
   bool vibration = true;
+  
+  DateTime currentTime = DateTime.now();
+Timer? clockTimer;
 
   String schoolName = '';
   String teacherName = '';
@@ -209,15 +213,28 @@ class _MainPageState extends State<MainPage> {
   List<String> get lessons =>
       schoolLevel == 'Ortaokul' ? middleLessons : highLessons;
 
-  @override
+    @override
   void initState() {
     super.initState();
+
+    clockTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (timer) {
+        if (mounted) {
+          setState(() {
+            currentTime = DateTime.now();
+          });
+        }
+      },
+    );
+
     loadData();
   }
 
   @override
   void dispose() {
     schoolController.dispose();
+    clockTimer?.cancel();
     teacherController.dispose();
     super.dispose();
   }
@@ -641,6 +658,69 @@ Future<void> editPeriod(int index) async {
 
     return Colors.white;
   }
+    Map<String, String> get timeStatus {
+    if (currentTime.weekday < 1 || currentTime.weekday > 5) {
+      return {'label': 'Bugün ders yok', 'time': ''};
+    }
+
+    final todayName = days[currentTime.weekday - 1];
+    final todayLessons = sortedSchedule(todayName);
+
+    if (todayLessons.isEmpty) {
+      return {'label': 'Bugün ders yok', 'time': ''};
+    }
+
+    final nowSeconds = currentTime.hour * 3600 +
+        currentTime.minute * 60 +
+        currentTime.second;
+
+    for (int i = 0; i < todayLessons.length; i++) {
+      final entry = todayLessons[i];
+      final parts = periods[entry.period - 1].split(' - ');
+
+      int toSeconds(String value) {
+        final p = value.split(':');
+        return (int.parse(p[0]) * 3600) +
+            (int.parse(p[1]) * 60);
+      }
+
+      final start = toSeconds(parts[0]);
+      final end = toSeconds(parts[1]);
+
+      if (nowSeconds >= start && nowSeconds < end) {
+        return {
+          'label': 'Dersin bitmesine',
+          'time': formatRemaining(end - nowSeconds),
+        };
+      }
+
+      if (nowSeconds < start) {
+        return {
+          'label': i == 0
+              ? 'Dersin başlamasına'
+              : 'Teneffüsün bitmesine',
+          'time': formatRemaining(start - nowSeconds),
+        };
+      }
+    }
+
+    return {'label': 'Bugünkü dersler tamamlandı', 'time': ''};
+  }
+
+  String formatRemaining(int seconds) {
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    final remainingSeconds = seconds % 60;
+
+    if (hours > 0) {
+      return '${hours.toString().padLeft(2, '0')}:'
+          '${minutes.toString().padLeft(2, '0')}:'
+          '${remainingSeconds.toString().padLeft(2, '0')}';
+    }
+
+    return '${minutes.toString().padLeft(2, '0')}:'
+        '${remainingSeconds.toString().padLeft(2, '0')}';
+  }
   @override
   Widget build(BuildContext context) {
     if (loading) {
@@ -738,14 +818,51 @@ Future<void> editPeriod(int index) async {
                 style: const TextStyle(color: Colors.white70),
               ),
               
-              const SizedBox(height: 20),
-              Text(
-                todayName.isEmpty ? 'Hafta sonu' : todayName,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                            const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    todayName.isEmpty ? 'Hafta sonu' : todayName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    '${currentTime.hour.toString().padLeft(2, '0')}:'
+                    '${currentTime.minute.toString().padLeft(2, '0')}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      timeStatus['label'] ?? '',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    timeStatus['time'] ?? '',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
