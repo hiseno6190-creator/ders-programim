@@ -658,7 +658,7 @@ Future<void> editPeriod(int index) async {
 
     return Colors.white;
   }
-    Map<String, String> get timeStatus {
+  Map<String, String> get timeStatus {
     if (currentTime.weekday < 1 || currentTime.weekday > 5) {
       return {'label': 'Bugün ders yok', 'time': ''};
     }
@@ -670,20 +670,33 @@ Future<void> editPeriod(int index) async {
       return {'label': 'Bugün ders yok', 'time': ''};
     }
 
+    int toSeconds(String value) {
+      final p = value.split(':');
+      return int.parse(p[0]) * 3600 + int.parse(p[1]) * 60;
+    }
+
+    final firstParts = periods[todayLessons.first.period - 1].split(' - ');
+    final lastParts = periods[todayLessons.last.period - 1].split(' - ');
+
+    final firstStart = toSeconds(firstParts[0]);
+    final lastEnd = toSeconds(lastParts[1]);
+
     final nowSeconds = currentTime.hour * 3600 +
         currentTime.minute * 60 +
         currentTime.second;
 
-    for (int i = 0; i < todayLessons.length; i++) {
-      final entry = todayLessons[i];
+    final countdownStart = firstStart - 30 * 60;
+
+    if (nowSeconds < countdownStart) {
+      return {'label': 'Geri sayım henüz başlamadı', 'time': ''};
+    }
+
+    if (nowSeconds >= lastEnd) {
+      return {'label': 'Bugünkü dersler tamamlandı', 'time': ''};
+    }
+
+    for (final entry in todayLessons) {
       final parts = periods[entry.period - 1].split(' - ');
-
-      int toSeconds(String value) {
-        final p = value.split(':');
-        return (int.parse(p[0]) * 3600) +
-            (int.parse(p[1]) * 60);
-      }
-
       final start = toSeconds(parts[0]);
       final end = toSeconds(parts[1]);
 
@@ -696,8 +709,8 @@ Future<void> editPeriod(int index) async {
 
       if (nowSeconds < start) {
         return {
-          'label': i == 0
-              ? 'Dersin başlamasına'
+          'label': nowSeconds < firstStart
+              ? 'İlk dersin başlamasına'
               : 'Teneffüsün bitmesine',
           'time': formatRemaining(start - nowSeconds),
         };
@@ -717,6 +730,10 @@ Future<void> editPeriod(int index) async {
           '${minutes.toString().padLeft(2, '0')}:'
           '${remainingSeconds.toString().padLeft(2, '0')}';
     }
+
+    return '${minutes.toString().padLeft(2, '0')}:'
+        '${remainingSeconds.toString().padLeft(2, '0')}';
+  }
 
     return '${minutes.toString().padLeft(2, '0')}:'
         '${remainingSeconds.toString().padLeft(2, '0')}';
