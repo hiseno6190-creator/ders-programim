@@ -793,12 +793,12 @@ Container(
               days[index],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: selected ? Colors.white : Colors.blueGrey,
               ),
             ),
-                    ),
+          ),
         ),
       );
     }),
@@ -810,7 +810,7 @@ const SizedBox(height: 6),
 Text(
   '${days[selectedDayIndex]} Günü Ders Programı',
   style: const TextStyle(
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: FontWeight.bold,
   ),
 ),
