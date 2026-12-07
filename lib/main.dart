@@ -735,9 +735,7 @@ Future<void> editPeriod(int index) async {
         '${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
-    return '${minutes.toString().padLeft(2, '0')}:'
-        '${remainingSeconds.toString().padLeft(2, '0')}';
-  }
+    
   @override
   Widget build(BuildContext context) {
     if (loading) {
