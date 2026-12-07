@@ -680,7 +680,15 @@ Future<void> editPeriod(int index) async {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.menu_book, color: Colors.white, size: 42),
+              ClipRRect(
+  borderRadius: BorderRadius.circular(12),
+  child: Image.asset(
+    'assets/ders_programim_icon.png',
+    width: 58,
+    height: 58,
+    fit: BoxFit.cover,
+  ),
+),
               const SizedBox(height: 12),
               const Text(
                 'Ders Programım',
