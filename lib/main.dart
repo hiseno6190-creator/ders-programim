@@ -745,32 +745,53 @@ schoolName,
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
-        ...days.map((day) {
-          final lessons = sortedSchedule(day);
-          return Card(
-            child: ExpansionTile(
-              title: Text(day),
-              subtitle: Text('${lessons.length} ders'),
-              children: lessons.isEmpty
-                  ? [
-                      const ListTile(
-                        title: Text('Ders eklenmemiş.'),
-                      )
-                    ]
-                  : lessons
-                      .map(
-                        (entry) => ListTile(
-                          title: Text(entry.lesson),
-                          subtitle: Text(
-                            '${entry.period}. Ders • ${entry.grade} ${entry.section}',
-                          ),
-                          trailing: Text(periods[entry.period - 1]),
-                        ),
-                      )
-                      .toList(),
-            ),
-          );
-        }),
+        
+SingleChildScrollView(
+  scrollDirection: Axis.horizontal,
+  child: Row(
+    children: List.generate(days.length, (index) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          label: Text(days[index]),
+          selected: selectedDayIndex == index,
+          onSelected: (selected) {
+            setState(() {
+              selectedDayIndex = index;
+            });
+          },
+        ),
+      );
+    }),
+  ),
+),
+const SizedBox(height: 16),
+Text(
+  '${days[selectedDayIndex]} Günü Ders Programı',
+  style: const TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.bold,
+  ),
+),
+const SizedBox(height: 8),
+if (sortedSchedule(days[selectedDayIndex]).isEmpty)
+  const Card(
+    child: ListTile(
+      title: Text('Bu gün için ders eklenmemiş.'),
+    ),
+  ),
+...sortedSchedule(days[selectedDayIndex]).map(
+  (entry) => Card(
+    child: ListTile(
+      title: Text(entry.lesson),
+      subtitle: Text(
+        '${entry.period}. Ders • ${entry.grade} ${entry.section}',
+      ),
+      trailing: Text(periods[entry.period - 1]),
+    ),
+  ),
+),
+
       ],
     );
   }
