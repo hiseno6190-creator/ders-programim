@@ -764,11 +764,14 @@ Container(
     color: Colors.blue.shade50,
     borderRadius: BorderRadius.circular(10),
   ),
+  child: SingleChildScrollView(
+  scrollDirection: Axis.horizontal,
   child: Row(
     children: List.generate(days.length, (index) {
       final selected = selectedDayIndex == index;
 
-      return Expanded(
+            return Padding(
+        padding: const EdgeInsets.only(right: 5),
         child: GestureDetector(
           onTap: () {
             setState(() {
@@ -776,7 +779,10 @@ Container(
             });
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 11),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 9,
+              vertical: 11,
+            ),
             decoration: BoxDecoration(
               color: selected
                   ? const Color(0xFF1976D2)
@@ -787,7 +793,7 @@ Container(
               days[index],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: selected ? Colors.white : Colors.blueGrey,
               ),
@@ -795,6 +801,7 @@ Container(
           ),
         ),
       );
+      ),
     }),
   ),
 ),
