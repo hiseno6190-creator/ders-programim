@@ -793,7 +793,7 @@ Container(
               days[index],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: selected ? Colors.white : Colors.blueGrey,
               ),
