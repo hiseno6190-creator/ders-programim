@@ -1,7 +1,10 @@
 
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const DersProgramimApp());
 }
 
@@ -17,16 +20,56 @@ class DersProgramimApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF1976D2),
-          brightness: Brightness.light,
         ),
         scaffoldBackgroundColor: const Color(0xFFF3F7FC),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF1976D2),
-          foregroundColor: Colors.white,
-          centerTitle: true,
-        ),
       ),
       home: const MainPage(),
+    );
+  }
+}
+
+class ScheduleEntry {
+  final String id;
+  String level;
+  String schoolType;
+  String grade;
+  String section;
+  String lesson;
+  String day;
+  int period;
+
+  ScheduleEntry({
+    required this.id,
+    required this.level,
+    required this.schoolType,
+    required this.grade,
+    required this.section,
+    required this.lesson,
+    required this.day,
+    required this.period,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'level': level,
+        'schoolType': schoolType,
+        'grade': grade,
+        'section': section,
+        'lesson': lesson,
+        'day': day,
+        'period': period,
+      };
+
+  factory ScheduleEntry.fromJson(Map<String, dynamic> json) {
+    return ScheduleEntry(
+      id: json['id'],
+      level: json['level'],
+      schoolType: json['schoolType'] ?? 'Anadolu Lisesi',
+      grade: json['grade'],
+      section: json['section'],
+      lesson: json['lesson'],
+      day: json['day'],
+      period: json['period'],
     );
   }
 }
@@ -43,14 +86,42 @@ class _MainPageState extends State<MainPage> {
   int? openSettings;
   int? openPersonal;
 
+  bool loading = true;
+  bool preLessonNotification = true;
+  bool dailyNotification = true;
+  bool vibration = true;
+
+  String schoolName = '';
+  String teacherName = '';
   String schoolLevel = 'Ortaokul';
   String schoolType = 'Anadolu Lisesi';
   String grade = '5. Sınıf';
   String section = 'A';
-  String selectedDay = 'Pazartesi';
-  String selectedLesson = 'Türkçe';
 
-  final List<String> middleSchoolLessons = [
+  final schoolController = TextEditingController();
+  final teacherController = TextEditingController();
+
+  List<ScheduleEntry> schedule = [];
+
+  final days = [
+    'Pazartesi',
+    'Salı',
+    'Çarşamba',
+    'Perşembe',
+    'Cuma',
+  ];
+
+  final periods = [
+    '08:30 - 09:10',
+    '09:30 - 10:10',
+    '10:25 - 11:05',
+    '11:20 - 12:00',
+    '12:40 - 13:20',
+    '13:30 - 14:10',
+    '14:20 - 15:00',
+  ];
+
+  final middleLessons = [
     'Türkçe',
     'Matematik',
     'Fen Bilimleri',
@@ -82,7 +153,7 @@ class _MainPageState extends State<MainPage> {
     'Dijital Sanatlar',
   ];
 
-  final List<String> highSchoolLessons = [
+  final highLessons = [
     'Türk Dili ve Edebiyatı',
     'Matematik',
     'Fizik',
@@ -113,7 +184,7 @@ class _MainPageState extends State<MainPage> {
     'Yapay Zekâ Uygulamaları',
   ];
 
-  final List<String> schoolTypes = [
+  final schoolTypes = [
     'Anadolu Lisesi',
     'Fen Lisesi',
     'Sosyal Bilimler Lisesi',
@@ -131,28 +202,368 @@ class _MainPageState extends State<MainPage> {
     return ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
   }
 
-  List<String> get lessons {
-    return schoolLevel == 'Ortaokul'
-        ? middleSchoolLessons
-        : highSchoolLessons;
+  List<String> get lessons =>
+      schoolLevel == 'Ortaokul' ? middleLessons : highLessons;
+
+  @override
+  void initState() {
+    super.initState();
+    loadData();
+  }
+
+  @override
+  void dispose() {
+    schoolController.dispose();
+    teacherController.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final savedSchedule = prefs.getString('schedule');
+    if (savedSchedule != null) {
+      try {
+        final List decoded = jsonDecode(savedSchedule);
+        schedule = decoded
+            .map((item) => ScheduleEntry.fromJson(
+                Map<String, dynamic>.from(item)))
+            .toList();
+      } catch (_) {
+        schedule = [];
+      }
+    }
+
+    schoolName = prefs.getString('schoolName') ?? '';
+    teacherName = prefs.getString('teacherName') ?? '';
+    schoolLevel = prefs.getString('schoolLevel') ?? 'Ortaokul';
+    schoolType = prefs.getString('schoolType') ?? 'Anadolu Lisesi';
+    grade = prefs.getString('grade') ?? '5. Sınıf';
+    section = prefs.getString('section') ?? 'A';
+
+    preLessonNotification =
+        prefs.getBool('preLessonNotification') ?? true;
+    dailyNotification = prefs.getBool('dailyNotification') ?? true;
+    vibration = prefs.getBool('vibration') ?? true;
+
+    schoolController.text = schoolName;
+    teacherController.text = teacherName;
+
+    if (!grades.contains(grade)) grade = grades.first;
+
+    if (mounted) {
+      setState(() => loading = false);
+    }
+  }
+
+  Future<void> saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(
+      'schedule',
+      jsonEncode(schedule.map((e) => e.toJson()).toList()),
+    );
+    await prefs.setString('schoolName', schoolName);
+    await prefs.setString('teacherName', teacherName);
+    await prefs.setString('schoolLevel', schoolLevel);
+    await prefs.setString('schoolType', schoolType);
+    await prefs.setString('grade', grade);
+    await prefs.setString('section', section);
+    await prefs.setBool('preLessonNotification', preLessonNotification);
+    await prefs.setBool('dailyNotification', dailyNotification);
+    await prefs.setBool('vibration', vibration);
   }
 
   void changeLevel(String value) {
     setState(() {
       schoolLevel = value;
       grade = grades.first;
-      selectedLesson = lessons.first;
     });
+    saveData();
+  }
+
+  Future<void> addOrEditLesson({ScheduleEntry? existing}) async {
+    String dialogLevel = existing?.level ?? schoolLevel;
+    String dialogType = existing?.schoolType ?? schoolType;
+    String dialogGrade = existing?.grade ?? grade;
+    String dialogSection = existing?.section ?? section;
+    String dialogLesson = existing?.lesson ?? lessons.first;
+    String dialogDay = existing?.day ?? days.first;
+    int dialogPeriod = existing?.period ?? 1;
+
+    final customLessonController = TextEditingController();
+
+    final result = await showDialog<ScheduleEntry>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            List<String> dialogGrades = dialogLevel == 'Ortaokul'
+                ? ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf']
+                : ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
+
+            List<String> dialogLessons =
+                dialogLevel == 'Ortaokul' ? middleLessons : highLessons;
+
+            if (!dialogGrades.contains(dialogGrade)) {
+              dialogGrade = dialogGrades.first;
+            }
+            if (!dialogLessons.contains(dialogLesson)) {
+              dialogLesson = dialogLessons.first;
+            }
+
+            return AlertDialog(
+              title: Text(existing == null ? 'Programa Ders Ekle' : 'Dersi Düzenle'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: dialogLevel,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Okul kademesi',
+                        ),
+                        items: ['Ortaokul', 'Lise']
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text(v),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setDialogState(() {
+                            dialogLevel = v;
+                            dialogGrade = v == 'Ortaokul'
+                                ? '5. Sınıf'
+                                : '9. Sınıf';
+                            dialogLesson = v == 'Ortaokul'
+                                ? middleLessons.first
+                                : highLessons.first;
+                          });
+                        },
+                      ),
+                      if (dialogLevel == 'Lise')
+                        DropdownButtonFormField<String>(
+                          value: dialogType,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Lise türü',
+                          ),
+                          items: schoolTypes
+                              .map((v) => DropdownMenuItem(
+                                    value: v,
+                                    child: Text(v),
+                                  ))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) {
+                              setDialogState(() => dialogType = v);
+                            }
+                          },
+                        ),
+                      DropdownButtonFormField<String>(
+                        value: dialogGrade,
+                        decoration: const InputDecoration(labelText: 'Sınıf'),
+                        items: dialogGrades
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text(v),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => dialogGrade = v);
+                          }
+                        },
+                      ),
+                      DropdownButtonFormField<String>(
+                        value: dialogSection,
+                        decoration: const InputDecoration(labelText: 'Şube'),
+                        items: ['A', 'B', 'C', 'D', 'E', 'F']
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text(v),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => dialogSection = v);
+                          }
+                        },
+                      ),
+                      DropdownButtonFormField<String>(
+                        value: dialogLesson,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Ders'),
+                        items: dialogLessons
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text(v),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => dialogLesson = v);
+                          }
+                        },
+                      ),
+                      TextField(
+                        controller: customLessonController,
+                        decoration: const InputDecoration(
+                          labelText: 'Özel ders adı (isteğe bağlı)',
+                          hintText: 'Listede yoksa buraya yazın',
+                        ),
+                      ),
+                      DropdownButtonFormField<String>(
+                        value: dialogDay,
+                        decoration: const InputDecoration(labelText: 'Gün'),
+                        items: days
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text(v),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => dialogDay = v);
+                          }
+                        },
+                      ),
+                      DropdownButtonFormField<int>(
+                        value: dialogPeriod,
+                        decoration: const InputDecoration(
+                          labelText: 'Ders saati',
+                        ),
+                        items: List.generate(7, (i) => i + 1)
+                            .map((v) => DropdownMenuItem(
+                                  value: v,
+                                  child: Text('$v. Ders  •  ${periods[v - 1]}'),
+                                ))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => dialogPeriod = v);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Vazgeç'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final custom = customLessonController.text.trim();
+                    final lessonName = custom.isNotEmpty
+                        ? custom
+                        : dialogLesson;
+
+                    Navigator.pop(
+                      dialogContext,
+                      ScheduleEntry(
+                        id: existing?.id ??
+                            DateTime.now().microsecondsSinceEpoch.toString(),
+                        level: dialogLevel,
+                        schoolType: dialogType,
+                        grade: dialogGrade,
+                        section: dialogSection,
+                        lesson: lessonName,
+                        day: dialogDay,
+                        period: dialogPeriod,
+                      ),
+                    );
+                  },
+                  child: const Text('Kaydet'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    customLessonController.dispose();
+
+    if (result == null) return;
+
+    final conflict = schedule.any((e) =>
+        e.id != result.id &&
+        e.day == result.day &&
+        e.period == result.period);
+
+    if (conflict) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bu gün ve ders saatinde başka bir ders zaten var.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      if (existing == null) {
+        schedule.add(result);
+      } else {
+        final index = schedule.indexWhere((e) => e.id == existing.id);
+        if (index != -1) schedule[index] = result;
+      }
+      schoolLevel = result.level;
+      schoolType = result.schoolType;
+      grade = result.grade;
+      section = result.section;
+    });
+
+    await saveData();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Ders programına kaydedildi.')),
+    );
+  }
+
+  Future<void> deleteLesson(ScheduleEntry entry) async {
+    setState(() => schedule.removeWhere((e) => e.id == entry.id));
+    await saveData();
+  }
+
+  int dayNumber(String day) => days.indexOf(day);
+
+  List<ScheduleEntry> sortedSchedule([String? day]) {
+    final result = schedule
+        .where((e) => day == null || e.day == day)
+        .toList();
+    result.sort((a, b) {
+      final d = dayNumber(a.day).compareTo(dayNumber(b.day));
+      return d != 0 ? d : a.period.compareTo(b.period);
+    });
+    return result;
   }
 
   @override
   Widget build(BuildContext context) {
+    if (loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Ders Programım',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
+        backgroundColor: const Color(0xFF1976D2),
+        foregroundColor: Colors.white,
+        centerTitle: true,
       ),
       body: IndexedStack(
         index: selectedMenu,
@@ -189,6 +600,12 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget buildHome() {
+    final today = DateTime.now().weekday;
+    final todayName = today >= 1 && today <= 5 ? days[today - 1] : '';
+
+    final todayLessons =
+        todayName.isEmpty ? <ScheduleEntry>[] : sortedSchedule(todayName);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -196,19 +613,16 @@ class _MainPageState extends State<MainPage> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [
-                Color(0xFF1976D2),
-                Color(0xFF26A6C5),
-              ],
+              colors: [Color(0xFF1976D2), Color(0xFF26A6C5)],
             ),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.menu_book, color: Colors.white, size: 42),
-              SizedBox(height: 12),
-              Text(
+              const Icon(Icons.menu_book, color: Colors.white, size: 42),
+              const SizedBox(height: 12),
+              const Text(
                 'Ders Programım',
                 style: TextStyle(
                   color: Colors.white,
@@ -216,391 +630,11 @@ class _MainPageState extends State<MainPage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
-                'Derslerinizi kolayca takip edin.',
-                style: TextStyle(color: Colors.white70),
+                teacherName.isEmpty ? 'Derslerinizi takip edin.' : teacherName,
+                style: const TextStyle(color: Colors.white70),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        buildCard(
-          Icons.calendar_today,
-          'Bugünkü Dersler',
-          'Henüz ders programı oluşturulmadı.',
-        ),
-        buildCard(
-          Icons.notifications_active_outlined,
-          'Bildirimler',
-          'Ders bildirimleri ayarlardan düzenlenebilir.',
-        ),
-        buildCard(
-          Icons.school_outlined,
-          'Okul Bilgileri',
-          'Okul ve öğretmen bilgilerinizi ayarlardan girin.',
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () {
-            setState(() => selectedMenu = 1);
-          },
-          icon: const Icon(Icons.edit_calendar),
-          label: const Text('Ders Programımı Oluştur'),
-        ),
-      ],
-    );
-  }
-
-  Widget buildSettings() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'Ayarlar',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        buildAccordion(
-          index: 0,
-          title: 'Saatler ve Bildirimler',
-          icon: Icons.access_time,
-          child: buildTimeSettings(),
-        ),
-        const SizedBox(height: 12),
-        buildAccordion(
-          index: 1,
-          title: 'Ders Programı ve Sınıf Ayarları',
-          icon: Icons.calendar_month,
-          child: buildProgramSettings(),
-        ),
-      ],
-    );
-  }
-
-  Widget buildAccordion({
-    required int index,
-    required String title,
-    required IconData icon,
-    required Widget child,
-  }) {
-    bool isOpen = openSettings == index;
-
-    return Card(
-      elevation: 1,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          ListTile(
-            leading: Icon(icon, color: const Color(0xFF1976D2)),
-            title: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            trailing: Icon(
-              isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-            ),
-            onTap: () {
-              setState(() {
-                openSettings = isOpen ? null : index;
-              });
-            },
-          ),
-          if (isOpen)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: child,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildTimeSettings() {
-    return Column(
-      children: [
-        textField('Okul Adı', 'Okulunuzun adını girin'),
-        textField('Öğretmen Adı', 'Adınızı ve soyadınızı girin'),
-        const Divider(),
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Ders Saatleri',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text('Ders başlangıç ve bitiş saatleri burada düzenlenecek.'),
-        const Divider(),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Ders öncesi bildirimi'),
-          subtitle: const Text('Dersten 1 dakika önce'),
-          value: true,
-          onChanged: (value) {},
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Günlük kalıcı bildirim'),
-          subtitle: const Text('İlk dersten 30 dakika önce'),
-          value: true,
-          onChanged: (value) {},
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Titreşim'),
-          value: true,
-          onChanged: (value) {},
-        ),
-      ],
-    );
-  }
-
-  Widget buildProgramSettings() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '1. Okul Kademesi',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: schoolLevel,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            labelText: 'Okul türü',
-          ),
-          items: ['Ortaokul', 'Lise']
-              .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) changeLevel(v);
-          },
-        ),
-        if (schoolLevel == 'Lise') ...[
-          const SizedBox(height: 16),
-          const Text(
-            '2. Lise Türü',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            value: schoolType,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-            ),
-            items: schoolTypes
-                .map((v) => DropdownMenuItem(
-                      value: v,
-                      child: Text(v),
-                    ))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => schoolType = v);
-            },
-          ),
-        ],
-        const SizedBox(height: 16),
-        Text(
-          '${schoolLevel == 'Lise' ? '3' : '2'}. Sınıf',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: grade,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-          items: grades
-              .map((v) => DropdownMenuItem(value: v, child: Text(v)))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) setState(() => grade = v);
-          },
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Şube',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: section,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-          items: ['A', 'B', 'C', 'D', 'E', 'F']
-              .map((v) => DropdownMenuItem(
-                    value: v,
-                    child: Text(v),
-                  ))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) setState(() => section = v);
-          },
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Ders Seçimi',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: selectedLesson,
-          isExpanded: true,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            hintText: 'Ders seçin',
-          ),
-          items: lessons
-              .map((v) => DropdownMenuItem(
-                    value: v,
-                    child: Text(v),
-                  ))
-              .toList(),
-          onChanged: (v) {
-            if (v != null) setState(() => selectedLesson = v);
-          },
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'Gün',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: selectedDay,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-          items: [
-            'Pazartesi',
-            'Salı',
-            'Çarşamba',
-            'Perşembe',
-            'Cuma',
-          ].map((v) => DropdownMenuItem(
-                value: v,
-                child: Text(v),
-              )).toList(),
-          onChanged: (v) {
-            if (v != null) setState(() => selectedDay = v);
-          },
-        ),
-        const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE6F3FF),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            '$schoolLevel - $grade / $section\n'
-            '$selectedDay - $selectedLesson',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Not: Bu ilk aşamada seçim ekranıdır. Dersleri kaydetme ve haftalık programa ekleme özelliğini sonraki adımda kuracağız.',
-          style: TextStyle(color: Colors.black54, fontSize: 12),
-        ),
-      ],
-    );
-  }
-
-  Widget buildPersonalArea() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'Kişisel Alan',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 16),
-        buildPersonalAccordion(
-          0,
-          'Notlarım',
-          Icons.note_alt_outlined,
-          const Text('Kişisel not ekleme alanı sonraki aşamada hazırlanacak.'),
-        ),
-        const SizedBox(height: 12),
-        buildPersonalAccordion(
-          1,
-          'Dosyalarım',
-          Icons.folder_outlined,
-          const Text('Dosya ve klasör saklama alanı sonraki aşamada hazırlanacak.'),
-        ),
-      ],
-    );
-  }
-
-  Widget buildPersonalAccordion(
-    int index,
-    String title,
-    IconData icon,
-    Widget child,
-  ) {
-    bool isOpen = openPersonal == index;
-
-    return Card(
-      child: Column(
-        children: [
-          ListTile(
-            leading: Icon(icon, color: const Color(0xFF1976D2)),
-            title: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            trailing: Icon(
-              isOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-            ),
-            onTap: () {
-              setState(() {
-                openPersonal = isOpen ? null : index;
-              });
-            },
-          ),
-          if (isOpen)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: child,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget textField(String label, String hint) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-    );
-  }
-
-  Widget buildCard(IconData icon, String title, String description) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: const Color(0xFF1976D2),
-          size: 30,
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(description),
-      ),
-    );
-  }
-}
+              if (schoolName.isNotEmpty)
+                Text(
+      
