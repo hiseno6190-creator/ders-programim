@@ -793,7 +793,7 @@ Container(
               days[index],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: selected ? Colors.white : Colors.blueGrey,
               ),
@@ -805,20 +805,12 @@ Container(
   ),
   ),
 ),
-const SizedBox(height: 6),
 
-Text(
-  '${days[selectedDayIndex]} Günü Ders Programı',
-  style: const TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.bold,
-  ),
-),
         const SizedBox(height: 4),
 if (sortedSchedule(days[selectedDayIndex]).isEmpty)
   const Card(
     child: ListTile(
-      title: Text('Bu gün için ders eklenmemiş.'),
+      title: Text('Bugün için ders eklenmemiş.'),
     ),
   ),
 ...sortedSchedule(days[selectedDayIndex]).map(
