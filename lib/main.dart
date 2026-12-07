@@ -750,33 +750,7 @@ Future<void> editPeriod(int index) async {
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
-          'Bugünkü Dersler',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 10),
-        if (todayLessons.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('Bugün için kayıtlı ders bulunmuyor.'),
-            ),
-          ),
-        ...todayLessons.map(
-          (entry) => Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                child: Text('${entry.period}'),
-              ),
-              title: Text(entry.lesson),
-              subtitle: Text(
-                '${entry.grade} ${entry.section} Şubesi',
-              ),
-              trailing: Text(periods[entry.period - 1]),
-            ),
-          ),
-        ),
+        
         const SizedBox(height: 20),
         const Text(
           'Haftalık Program',
