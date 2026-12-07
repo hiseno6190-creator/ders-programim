@@ -442,7 +442,12 @@ Future<void> editPeriod(int index) async {
                       DropdownButtonFormField<String>(
                         value: dialogSection,
                         decoration: const InputDecoration(labelText: 'Şube'),
-                        items: ['A', 'B', 'C', 'D', 'E', 'F']
+                        items: [
+  'A', 'B', 'C', 'D', 'E',
+  'F', 'G', 'H', 'I', 'J',
+  'K', 'L', 'M', 'N', 'O',
+  'P', 'Q', 'R', 'S', 'T'
+]
                             .map((v) => DropdownMenuItem(
                                   value: v,
                                   child: Text(v),
@@ -815,8 +820,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
   ),
 ...sortedSchedule(days[selectedDayIndex]).map(
   (entry) => Card(
+    color: lessonCardColor(entry),
+    elevation: 1,
     child: ListTile(
-      title: Text(entry.lesson),
+      title: Text(
+        entry.lesson,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
       subtitle: Text(
         '${entry.period}. Ders • ${entry.grade} ${entry.section}',
       ),
@@ -1048,7 +1058,12 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                           labelText: 'Şube',
                           border: OutlineInputBorder(),
                         ),
-                        items: ['A', 'B', 'C', 'D', 'E', 'F']
+                        items: [
+  'A', 'B', 'C', 'D', 'E',
+  'F', 'G', 'H', 'I', 'J',
+  'K', 'L', 'M', 'N', 'O',
+  'P', 'Q', 'R', 'S', 'T'
+]
                             .map(
                               (value) => DropdownMenuItem(
                                 value: value,
