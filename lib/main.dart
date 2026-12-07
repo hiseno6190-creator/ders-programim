@@ -799,7 +799,7 @@ Container(
   ),
 ),
 const SizedBox(height: 6),
-const SizedBox(height: 16),
+
 Text(
   '${days[selectedDayIndex]} Günü Ders Programı',
   style: const TextStyle(
@@ -807,7 +807,7 @@ Text(
     fontWeight: FontWeight.bold,
   ),
 ),
-const SizedBox(height: 8),
+        const SizedBox(height: 4),
 if (sortedSchedule(days[selectedDayIndex]).isEmpty)
   const Card(
     child: ListTile(
