@@ -690,24 +690,20 @@ Future<void> editPeriod(int index) async {
   ),
 ),
               const SizedBox(height: 12),
-              const Text(
-                'Ders Programım',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              Text(
+  schoolName.isEmpty ? 'Ders Programım' : schoolName,
+  style: const TextStyle(
+    color: Colors.white,
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+  ),
+),
               const SizedBox(height: 6),
               Text(
                 teacherName.isEmpty ? 'Derslerinizi takip edin.' : teacherName,
                 style: const TextStyle(color: Colors.white70),
               ),
-              if (schoolName.isNotEmpty)
-                Text(
-schoolName,
-                  style: const TextStyle(color: Colors.white70),
-                ),
+              
               const SizedBox(height: 20),
               Text(
                 todayName.isEmpty ? 'Hafta sonu' : todayName,
