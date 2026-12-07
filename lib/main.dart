@@ -606,7 +606,36 @@ Future<void> editPeriod(int index) async {
     });
     return result;
   }
+  Color lessonCardColor(ScheduleEntry entry) {
+    final now = DateTime.now();
 
+    if (now.weekday < 1 ||
+        now.weekday > 5 ||
+        entry.day != days[now.weekday - 1]) {
+      return Colors.white;
+    }
+
+    final timeParts = periods[entry.period - 1].split(' - ');
+    final startParts = timeParts[0].split(':');
+    final endParts = timeParts[1].split(':');
+
+    final start = int.parse(startParts[0]) * 60 +
+        int.parse(startParts[1]);
+    final end = int.parse(endParts[0]) * 60 +
+        int.parse(endParts[1]);
+
+    final current = now.hour * 60 + now.minute;
+
+    if (current >= start && current < end) {
+      return const Color(0xFFDCEEFF);
+    }
+
+    if (current >= end) {
+      return const Color(0xFFE0F1E5);
+    }
+
+    return Colors.white;
+  }
   @override
   Widget build(BuildContext context) {
     if (loading) {
