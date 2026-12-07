@@ -798,10 +798,11 @@ Container(
                 color: selected ? Colors.white : Colors.blueGrey,
               ),
             ),
-          ),
+                    ),
         ),
       );
     }),
+  ),
   ),
 ),
 const SizedBox(height: 6),
