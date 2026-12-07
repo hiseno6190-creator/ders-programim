@@ -83,6 +83,10 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int selectedMenu = 0;
+  int selectedDayIndex = DateTime.now().weekday >= 1 &&
+        DateTime.now().weekday <= 5
+    ? DateTime.now().weekday - 1
+    : 0;
   int? openSettings;
   int? openPersonal;
 
@@ -112,14 +116,14 @@ class _MainPageState extends State<MainPage> {
   ];
 
   final periods = [
-    '08:30 - 09:10',
-    '09:30 - 10:10',
-    '10:25 - 11:05',
-    '11:20 - 12:00',
-    '12:40 - 13:20',
-    '13:30 - 14:10',
-    '14:20 - 15:00',
-  ];
+  '08:30 - 09:10',
+  '09:30 - 10:10',
+  '10:25 - 11:05',
+  '11:20 - 12:00',
+  '12:40 - 13:20',
+  '13:35 - 14:15',
+  '14:30 - 15:10',
+];
 
   final middleLessons = [
     'Türkçe',
@@ -220,6 +224,12 @@ class _MainPageState extends State<MainPage> {
 
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedPeriods = prefs.getStringList('periods');
+if (savedPeriods != null && savedPeriods.length == periods.length) {
+  for (int i = 0; i < periods.length; i++) {
+    periods[i] = savedPeriods[i];
+  }
+}
 
     final savedSchedule = prefs.getString('schedule');
     if (savedSchedule != null) {
@@ -245,7 +255,7 @@ class _MainPageState extends State<MainPage> {
         prefs.getBool('preLessonNotification') ?? true;
     dailyNotification = prefs.getBool('dailyNotification') ?? true;
     vibration = prefs.getBool('vibration') ?? true;
-
+w
     schoolController.text = schoolName;
     teacherController.text = teacherName;
 
@@ -263,6 +273,7 @@ class _MainPageState extends State<MainPage> {
       'schedule',
       jsonEncode(schedule.map((e) => e.toJson()).toList()),
     );
+    await prefs.setStringList('periods', periods);
     await prefs.setString('schoolName', schoolName);
     await prefs.setString('teacherName', teacherName);
     await prefs.setString('schoolLevel', schoolLevel);
@@ -273,7 +284,56 @@ class _MainPageState extends State<MainPage> {
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
   }
+Future<void> editPeriod(int index) async {
+  final parts = periods[index].split(' - ');
 
+  TimeOfDay parseTime(String value) {
+    final p = value.split(':');
+    return TimeOfDay(
+      hour: int.parse(p[0]),
+      minute: int.parse(p[1]),
+    );
+  }
+
+  String formatTime(TimeOfDay time) {
+    return '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}';
+  }
+
+  final start = await showTimePicker(
+    context: context,
+    initialTime: parseTime(parts[0]),
+    helpText: '${index + 1}. ders başlangıç saati',
+  );
+
+  if (start == null || !mounted) return;
+
+  final end = await showTimePicker(
+    context: context,
+    initialTime: parseTime(parts[1]),
+    helpText: '${index + 1}. ders bitiş saati',
+  );
+
+  if (end == null || !mounted) return;
+
+  final startMinutes = start.hour * 60 + start.minute;
+  final endMinutes = end.hour * 60 + end.minute;
+
+  if (endMinutes <= startMinutes) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Bitiş saati başlangıç saatinden sonra olmalıdır.'),
+      ),
+    );
+    return;
+  }
+
+  setState(() {
+    periods[index] = '${formatTime(start)} - ${formatTime(end)}';
+  });
+
+  await saveData();
+}
   void changeLevel(String value) {
     setState(() {
       schoolLevel = value;
@@ -779,17 +839,22 @@ schoolName,
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      ...List.generate(
-                        periods.length,
-                        (index) => ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 14,
-                            child: Text('${index + 1}'),
-                          ),
-                          title: Text(periods[index]),
-                        ),
-                      ),
+                      ....List.generate(
+  periods.length,
+  (index) => ListTile(
+    dense: true,
+    leading: CircleAvatar(
+      radius: 14,
+      child: Text('${index + 1}'),
+    ),
+    title: Text(periods[index]),
+    trailing: IconButton(
+      icon: const Icon(Icons.edit_outlined),
+      tooltip: 'Saati değiştir',
+      onPressed: () => editPeriod(index),
+    ),
+  ),
+),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Dersten 1 dakika önce bildirim'),
