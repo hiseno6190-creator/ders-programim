@@ -637,4 +637,413 @@ class _MainPageState extends State<MainPage> {
               ),
               if (schoolName.isNotEmpty)
                 Text(
+schoolName,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              const SizedBox(height: 20),
+              Text(
+                todayName.isEmpty ? 'Hafta sonu' : todayName,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        const Text(
+          'Bugünkü Dersler',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+        if (todayLessons.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('Bugün için kayıtlı ders bulunmuyor.'),
+            ),
+          ),
+        ...todayLessons.map(
+          (entry) => Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                child: Text('${entry.period}'),
+              ),
+              title: Text(entry.lesson),
+              subtitle: Text(
+                '${entry.grade} ${entry.section} Şubesi',
+              ),
+              trailing: Text(periods[entry.period - 1]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        const Text(
+          'Haftalık Program',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 10),
+        ...days.map((day) {
+          final lessons = sortedSchedule(day);
+          return Card(
+            child: ExpansionTile(
+              title: Text(day),
+              subtitle: Text('${lessons.length} ders'),
+              children: lessons.isEmpty
+                  ? [
+                      const ListTile(
+                        title: Text('Ders eklenmemiş.'),
+                      )
+                    ]
+                  : lessons
+                      .map(
+                        (entry) => ListTile(
+                          title: Text(entry.lesson),
+                          subtitle: Text(
+                            '${entry.period}. Ders • ${entry.grade} ${entry.section}',
+                          ),
+                          trailing: Text(periods[entry.period - 1]),
+                        ),
+                      )
+                      .toList(),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget buildSettings() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Ayarlar',
+          style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                title: const Text(
+                  'Saatler ve Bildirimler',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                trailing: Icon(
+                  openSettings == 0
+                      ? Icons.expand_less
+                      : Icons.expand_more,
+                ),
+                onTap: () {
+                  setState(() {
+                    openSettings = openSettings == 0 ? null : 0;
+                  });
+                },
+              ),
+              if (openSettings == 0)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: schoolController,
+                        decoration: const InputDecoration(
+                          labelText: 'Okul adı',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) {
+                          schoolName = value;
+                          saveData();
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: teacherController,
+                        decoration: const InputDecoration(
+                          labelText: 'Öğretmen adı',
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (value) {
+                          teacherName = value;
+                          saveData();
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Ders Saatleri',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      ...List.generate(
+                        periods.length,
+                        (index) => ListTile(
+                          dense: true,
+                          leading: CircleAvatar(
+                            radius: 14,
+                            child: Text('${index + 1}'),
+                          ),
+                          title: Text(periods[index]),
+                        ),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Dersten 1 dakika önce bildirim'),
+                        value: preLessonNotification,
+                        onChanged: (value) {
+                          setState(() {
+                            preLessonNotification = value;
+                          });
+                          saveData();
+                        },
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Günlük ders bildirimi'),
+                        value: dailyNotification,
+                        onChanged: (value) {
+                          setState(() {
+                            dailyNotification = value;
+                          });
+                          saveData();
+                        },
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Titreşim'),
+                        value: vibration,
+                        onChanged: (value) {
+                          setState(() {
+                            vibration = value;
+                          });
+                          saveData();
+                        },
+                      ),
+                      const Text(
+                        'Not: Bildirim anahtarları şimdilik tercihleri kaydeder. Gerçek bildirim sistemi henüz eklenmemiştir.',
+                        style: TextStyle(
+                          color: Colors.grey,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text(
+                  'Ders Programı ve Sınıf Ayarları',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                trailing: Icon(
+                  openSettings == 1
+                      ? Icons.expand_less
+                      : Icons.expand_more,
+                ),
+                onTap: () {
+                  setState(() {
+                    openSettings = openSettings == 1 ? null : 1;
+                  });
+                },
+              ),
+              if (openSettings == 1)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: schoolLevel,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Okul kademesi',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: ['Ortaokul', 'Lise']
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) changeLevel(value);
+                        },
+                      ),
+                      if (schoolLevel == 'Lise') ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          value: schoolType,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Lise türü',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: schoolTypes
+                              .map(
+                                (value) => DropdownMenuItem(
+                                  value: value,
+                                  child: Text(value),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => schoolType = value);
+                              saveData();
+                            }
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: grades.contains(grade) ? grade : grades.first,
+                        decoration: const InputDecoration(
+                          labelText: 'Sınıf',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: grades
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => grade = value);
+                            saveData();
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: section,
+                        decoration: const InputDecoration(
+                          labelText: 'Şube',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: ['A', 'B', 'C', 'D', 'E', 'F']
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => section = value);
+                            saveData();
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => addOrEditLesson(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Programa Ders Ekle'),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Kayıtlı Dersler',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 17,
+                        ),
+                      ),
+                      if (schedule.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('Henüz ders eklenmedi.'),
+                        ),
+                      ...sortedSchedule().map(
+                        (entry) => Card(
+                          child: ListTile(
+                            title: Text(entry.lesson),
+                            subtitle: Text(
+                              '${entry.day} • ${entry.period}. Ders • ${entry.grade} ${entry.section}',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'edit') {
+                                  addOrEditLesson(existing: entry);
+                                } else if (value == 'delete') {
+                                  deleteLesson(entry);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Düzenle'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Sil'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget buildPersonalArea() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Kişisel Alan',
+          style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.note_alt_outlined),
+            title: const Text('Notlarım'),
+            subtitle: const Text('Kişisel notlarınızı burada tutabilirsiniz.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Notlar bölümü sonraki aşamada eklenecek.'),
+                ),
+              );
+            },
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.folder_outlined),
+            title: const Text('Dosyalarım'),
+            subtitle: const Text('Dosya ve klasörlerinizi düzenleyin.'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Dosyalar bölümü sonraki aşamada eklenecek.'),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
       
