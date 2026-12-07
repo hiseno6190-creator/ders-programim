@@ -255,7 +255,7 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
         prefs.getBool('preLessonNotification') ?? true;
     dailyNotification = prefs.getBool('dailyNotification') ?? true;
     vibration = prefs.getBool('vibration') ?? true;
-w
+
     schoolController.text = schoolName;
     teacherController.text = teacherName;
 
@@ -860,7 +860,7 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      ....List.generate(
+                      ...List.generate(
   periods.length,
   (index) => ListTile(
     dense: true,
