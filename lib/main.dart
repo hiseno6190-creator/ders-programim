@@ -444,13 +444,40 @@ Future<void> editPeriod(int index) async {
   final endMinutes = end.hour * 60 + end.minute;
 
   if (endMinutes <= startMinutes) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Bitiş saati başlangıç saatinden sonra olmalıdır.'),
+    ),
+  );
+  return;
+}
+
+for (int i = 0; i < periods.length; i++) {
+  if (i == index) continue;
+
+  final otherParts = periods[i].split(' - ');
+  if (otherParts.length != 2) continue;
+
+  final otherStartParts = otherParts[0].split(':');
+  final otherEndParts = otherParts[1].split(':');
+  if (otherStartParts.length != 2 || otherEndParts.length != 2) continue;
+
+  final otherStart =
+      int.parse(otherStartParts[0]) * 60 + int.parse(otherStartParts[1]);
+  final otherEnd =
+      int.parse(otherEndParts[0]) * 60 + int.parse(otherEndParts[1]);
+
+  if (startMinutes < otherEnd && endMinutes > otherStart) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Bitiş saati başlangıç saatinden sonra olmalıdır.'),
+      SnackBar(
+        content: Text(
+          '${i + 1}. ders saatiyle çakışma var. Lütfen farklı bir saat seçin.',
+        ),
       ),
     );
     return;
   }
+}
 
   setState(() {
     periods[index] = '${formatTime(start)} - ${formatTime(end)}';
