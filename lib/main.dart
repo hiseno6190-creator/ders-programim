@@ -271,9 +271,19 @@ List<String> get lessons {
   Future<void> loadData() async {
     final prefs = await SharedPreferences.getInstance();
     final savedPeriods = prefs.getStringList('periods');
-if (savedPeriods != null && savedPeriods.length == periods.length) {
-  for (int i = 0; i < periods.length; i++) {
+
+if (savedPeriods != null && savedPeriods.isNotEmpty) {
+  final savedCount =
+      savedPeriods.length > 11 ? 11 : savedPeriods.length;
+
+  for (int i = 0; i < savedCount && i < periods.length; i++) {
     periods[i] = savedPeriods[i];
+  }
+
+  if (savedCount > periods.length) {
+    periods.addAll(
+      savedPeriods.skip(periods.length).take(savedCount - periods.length),
+    );
   }
 }
 
