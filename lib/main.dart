@@ -430,13 +430,19 @@ Future<void> editPeriod(int index) async {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            List<String> dialogGrades = dialogLevel == 'Ortaokul'
-                ? ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf']
-                : ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
+            List<String> dialogGrades;
+List<String> dialogLessons;
 
-            List<String> dialogLessons =
-                dialogLevel == 'Ortaokul' ? middleLessons : highLessons;
-
+if (dialogLevel == 'İlkokul') {
+  dialogGrades = ['1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf'];
+  dialogLessons = elementaryLessons;
+} else if (dialogLevel == 'Ortaokul') {
+  dialogGrades = ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf'];
+  dialogLessons = middleLessons;
+} else {
+  dialogGrades = ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
+  dialogLessons = highLessons;
+}
             if (!dialogGrades.contains(dialogGrade)) {
               dialogGrade = dialogGrades.first;
             }
