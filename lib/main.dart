@@ -1135,6 +1135,7 @@ const Padding(
     preLessonNotification = value;
   });
   await saveData();
+  await refreshLessonNotifications();
 },
                       ),
                       SwitchListTile(
