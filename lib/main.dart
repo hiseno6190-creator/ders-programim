@@ -366,6 +366,48 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
     vibration: vibration,
   );
   }
+  Future<void> addPeriod() async {
+  if (periods.length >= 11) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('En fazla 11 ders saati ekleyebilirsiniz.'),
+      ),
+    );
+    return;
+  }
+
+  final lastParts = periods.last.split(' - ');
+  final timeParts = lastParts[1].split(':');
+
+  final lastEnd = int.parse(timeParts[0]) * 60 +
+      int.parse(timeParts[1]);
+
+  final startMinutes = lastEnd + 10;
+  final endMinutes = startMinutes + 40;
+
+  if (endMinutes >= 24 * 60) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Yeni ders saati eklenemiyor.')),
+    );
+    return;
+  }
+
+  String formatMinutes(int value) {
+    final hour = value ~/ 60;
+    final minute = value % 60;
+    return '${hour.toString().padLeft(2, '0')}:'
+        '${minute.toString().padLeft(2, '0')}';
+  }
+
+  setState(() {
+    periods.add(
+      '${formatMinutes(startMinutes)} - ${formatMinutes(endMinutes)}',
+    );
+  });
+
+  await saveData();
+  await refreshLessonNotifications();
+  }
 Future<void> editPeriod(int index) async {
   final parts = periods[index].split(' - ');
 
@@ -596,7 +638,7 @@ onChanged: (v) {
                         decoration: const InputDecoration(
                           labelText: 'Ders saati',
                         ),
-                        items: List.generate(7, (i) => i + 1)
+                        items: List.generate(periods.length, (i) => i + 1)
                             .map((v) => DropdownMenuItem(
                                   value: v,
                                   child: Text('$v. Ders  •  ${periods[v - 1]}'),
@@ -1137,6 +1179,15 @@ const Padding(
     ),
   ),
 ),
+                      if (periods.length < 11)
+  Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: OutlinedButton.icon(
+      onPressed: addPeriod,
+      icon: const Icon(Icons.add),
+      label: const Text('Ders saati ekle'),
+    ),
+  ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Dersten 1 dakika önce bildirim'),
