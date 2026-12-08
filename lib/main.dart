@@ -1066,12 +1066,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Dersten 1 dakika önce bildirim'),
                         value: preLessonNotification,
-                        onChanged: (value) {
-                          setState(() {
-                            preLessonNotification = value;
-                          });
-                          saveData();
-                        },
+                        onChanged: (value) async {
+  setState(() {
+    preLessonNotification = value;
+  });
+  await saveData();
+  await refreshLessonNotifications();
+},
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
