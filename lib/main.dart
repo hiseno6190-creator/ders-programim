@@ -1083,12 +1083,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Günlük ders bildirimi'),
                         value: dailyNotification,
-                        onChanged: (value) {
-                          setState(() {
-                            dailyNotification = value;
-                          });
-                          saveData();
-                        },
+                        onChanged: (value) async {
+  setState(() {
+    dailyNotification = value;
+  });
+  await saveData();
+  await refreshDailyNotification();
+},
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
