@@ -1088,12 +1088,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Titreşim'),
                         value: vibration,
-                        onChanged: (value) {
-                          setState(() {
-                            vibration = value;
-                          });
-                          saveData();
-                        },
+                        onChanged: (value) async {
+  setState(() {
+    vibration = value;
+  });
+  await saveData();
+  await refreshLessonNotifications();
+},
                       ),
                       const Text(
                         'Not: Bildirim anahtarları şimdilik tercihleri kaydeder. Gerçek bildirim sistemi henüz eklenmemiştir.',
@@ -1164,12 +1165,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                                 ),
                               )
                               .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => schoolType = value);
-                              saveData();
-                            }
-                          },
+                          onChanged: (value) async {
+  setState(() {
+    preLessonNotification = value;
+  });
+  await saveData();
+  await refreshLessonNotifications();
+},
                         ),
                       ],
                       const SizedBox(height: 12),
