@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
+import 'notification_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -300,7 +301,16 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
     await prefs.setBool('preLessonNotification', preLessonNotification);
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
+  }Future<void> refreshLessonNotifications() async {
+  await NotificationService.scheduleNotifications(
+    schedule: schedule.map((e) => e.toJson()).toList(),
+    periods: periods,
+    days: days,
+    enabled: preLessonNotification,
+    vibration: vibration,
+  );
   }
+  
 Future<void> editPeriod(int index) async {
   final parts = periods[index].split(' - ');
 
