@@ -618,6 +618,7 @@ Future<void> editPeriod(int index) async {
     });
 
     await saveData();
+    await refreshLessonNotifications();
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -628,6 +629,7 @@ Future<void> editPeriod(int index) async {
   Future<void> deleteLesson(ScheduleEntry entry) async {
     setState(() => schedule.removeWhere((e) => e.id == entry.id));
     await saveData();
+    await refreshLessonNotifications();
   }
 
   int dayNumber(String day) => days.indexOf(day);
