@@ -1166,13 +1166,13 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                                 ),
                               )
                               .toList(),
-                          onChanged: (value) async {
-  setState(() {
-    preLessonNotification = value;
-  });
-  await saveData();
-  await refreshLessonNotifications();
-},
+                                                    onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                schoolType = value;
+                              });
+                            }
+                          },
                         ),
                       ],
                       const SizedBox(height: 12),
