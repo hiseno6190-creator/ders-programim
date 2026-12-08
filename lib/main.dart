@@ -227,16 +227,21 @@ Timer? clockTimer;
   ];
 
   List<String> get grades {
-    if (schoolLevel == 'Ortaokul') {
-      return ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf'];
-    }
-    return ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
+  if (schoolLevel == 'İlkokul') {
+    return ['1. Sınıf', '2. Sınıf', '3. Sınıf', '4. Sınıf'];
   }
+  if (schoolLevel == 'Ortaokul') {
+    return ['5. Sınıf', '6. Sınıf', '7. Sınıf', '8. Sınıf'];
+  }
+  return ['9. Sınıf', '10. Sınıf', '11. Sınıf', '12. Sınıf'];
+}
 
-  List<String> get lessons =>
-      schoolLevel == 'Ortaokul' ? middleLessons : highLessons;
-
-    @override
+List<String> get lessons {
+  if (schoolLevel == 'İlkokul') return elementaryLessons;
+  if (schoolLevel == 'Ortaokul') return middleLessons;
+  return highLessons;
+}   
+  @override
   void initState() {
     super.initState();
 
