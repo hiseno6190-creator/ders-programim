@@ -302,7 +302,9 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
     await prefs.setBool('preLessonNotification', preLessonNotification);
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
-  }Future<void> refreshLessonNotifications() async {
+  }
+  
+  Future<void> refreshLessonNotifications() async {
   await NotificationService.scheduleNotifications(
     schedule: schedule.map((e) => e.toJson()).toList(),
     periods: periods,
@@ -361,6 +363,7 @@ Future<void> editPeriod(int index) async {
   });
 
   await saveData();
+  await refreshLessonNotifications();
 }
   void changeLevel(String value) {
     setState(() {
