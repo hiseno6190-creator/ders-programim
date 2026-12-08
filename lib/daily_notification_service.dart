@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -19,7 +18,7 @@ class DailyNotificationService {
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(60000),
+        eventAction: ForegroundTaskEventAction.repeat(20000),
         autoRunOnBoot: false,
         autoRunOnMyPackageReplaced: false,
         allowWakeLock: true,
@@ -50,22 +49,126 @@ class DailyNotificationService {
       value: vibration,
     );
 
-    if (await FlutterForegroundTask.isRunningService) {
-      await FlutterForegroundTask.restartService();
-    } else {
-      await FlutterForegroundTask.startService(
-        serviceId: serviceId,
-        notificationTitle: 'Ders Programım',
-        notificationText: 'Günlük ders bildirimi başlatılıyor.',
-        callback: dailyNotificationCallback,
-      );
+    final now = DateTime.now();
+    final today = _todayName(now);
+
+    if (!days.contains(today)) return;
+
+    final entries = _buildEntries(schedule, periods, today, now);
+    if (entries.isEmpty) return;
+
+    final firstStart = entries.first['start'] as DateTime;
+    final lastEnd = entries.last['end'] as DateTime;
+
+    final notificationStart =
+        firstStart.subtract(const Duration(minutes: 30));
+    final notificationEnd =
+        lastEnd.add(const Duration(minutes: 10));
+
+    // İlk derse 30 dakika kalmadan bildirim başlatma.
+    if (now.isBefore(notificationStart) ||
+        now.isAfter(notificationEnd)) {
+      return;
     }
+
+    // Servis zaten çalışıyorsa yeniden başlatma.
+    if (await FlutterForegroundTask.isRunningService) return;
+
+    await FlutterForegroundTask.startService(
+      serviceId: serviceId,
+      notificationTitle: 'Ders Programım',
+      notificationText: 'Günlük ders durumunuz hazırlanıyor.',
+      callback: dailyNotificationCallback,
+    );
   }
 
   static Future<void> stop() async {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.stopService();
     }
+  }
+
+  static String _todayName(DateTime date) {
+    const names = [
+      'Pazartesi',
+      'Salı',
+      'Çarşamba',
+      'Perşembe',
+      'Cuma',
+      'Cumartesi',
+      'Pazar',
+    ];
+    return names[date.weekday - 1];
+  }
+
+  static List<Map<String, dynamic>> _buildEntries(
+    List<Map<String, dynamic>> schedule,
+    List<String> periods,
+    String today,
+    DateTime date,
+  ) {
+    final lessons = schedule
+        .where((item) => item['day'] == today)
+        .toList()
+      ..sort(
+        (a, b) => (a['period'] as int).compareTo(
+          b['period'] as int,
+        ),
+      );
+
+    final entries = <Map<String, dynamic>>[];
+
+    for (final lesson in lessons) {
+      final period = lesson['period'];
+      if (period is! int || period < 1 || period > periods.length) {
+        continue;
+      }
+
+      final parts = periods[period - 1].split(' - ');
+      if (parts.length != 2) continue;
+
+      final start = _parseTime(date, parts[0]);
+      final end = _parseTime(date, parts[1]);
+
+      if (start == null || end == null || !end.isAfter(start)) {
+        continue;
+      }
+
+      entries.add({
+        'lesson': lesson['lesson'] ?? 'Ders',
+        'grade': lesson['grade'] ?? '',
+        'section': lesson['section'] ?? '',
+        'start': start,
+        'end': end,
+      });
+    }
+
+    entries.sort(
+      (a, b) => (a['start'] as DateTime).compareTo(
+        b['start'] as DateTime,
+      ),
+    );
+
+    return entries;
+  }
+
+  static DateTime? _parseTime(DateTime date, String value) {
+    final parts = value.trim().split(':');
+    if (parts.length != 2) return null;
+
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+
+    if (hour == null ||
+        minute == null ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
+      return null;
+    }
+
+    return DateTime(date.year, date.month, date.day, hour, minute);
   }
 }
 
@@ -94,7 +197,7 @@ class DailyLessonTaskHandler extends TaskHandler {
     if (scheduleData is String) {
       _schedule = List<Map<String, dynamic>>.from(
         (jsonDecode(scheduleData) as List).map(
-          (e) => Map<String, dynamic>.from(e),
+          (item) => Map<String, dynamic>.from(item),
         ),
       );
     }
@@ -107,7 +210,7 @@ class DailyLessonTaskHandler extends TaskHandler {
       _days = List<String>.from(jsonDecode(daysData));
     }
 
-    _updateNotification(DateTime.now());
+    _updateNotification(timestamp);
   }
 
   @override
@@ -129,72 +232,32 @@ class DailyLessonTaskHandler extends TaskHandler {
     final today = weekdayNames[now.weekday - 1];
 
     if (!_days.contains(today)) {
-      FlutterForegroundTask.updateService(
-        notificationTitle: 'Ders Programım',
-        notificationText: 'Bugün ders programınız bulunmuyor.',
-      );
+      FlutterForegroundTask.stopService();
       return;
     }
 
-    final lessons = _schedule
-        .where((e) => e['day'] == today)
-        .toList()
-      ..sort(
-        (a, b) => (a['period'] as int).compareTo(
-          b['period'] as int,
-        ),
-      );
-
-    final entries = <Map<String, dynamic>>[];
-
-    for (final lesson in lessons) {
-      final period = lesson['period'] as int;
-
-      if (period < 1 || period > _periods.length) continue;
-
-      final parts = _periods[period - 1].split(' - ');
-      if (parts.length != 2) continue;
-
-      final start = _parseTime(now, parts[0]);
-      final end = _parseTime(now, parts[1]);
-
-      if (start == null || end == null || !end.isAfter(start)) {
-        continue;
-      }
-
-      entries.add({
-        'lesson': lesson['lesson'] ?? 'Ders',
-        'grade': lesson['grade'] ?? '',
-        'section': lesson['section'] ?? '',
-        'start': start,
-        'end': end,
-      });
-    }
+    final entries = DailyNotificationService._buildEntries(
+      _schedule,
+      _periods,
+      today,
+      now,
+    );
 
     if (entries.isEmpty) {
-      FlutterForegroundTask.updateService(
-        notificationTitle: 'Ders Programım',
-        notificationText: 'Bugün ders programınız bulunmuyor.',
-      );
+      FlutterForegroundTask.stopService();
       return;
     }
 
     final firstStart = entries.first['start'] as DateTime;
     final lastEnd = entries.last['end'] as DateTime;
+
     final notificationStart =
         firstStart.subtract(const Duration(minutes: 30));
     final notificationEnd =
         lastEnd.add(const Duration(minutes: 10));
 
-    if (now.isBefore(notificationStart)) {
-      FlutterForegroundTask.updateService(
-        notificationTitle: 'Ders Programım',
-        notificationText: 'İlk dersinize hazırlanabilirsiniz.',
-      );
-      return;
-    }
-
-    if (now.isAfter(notificationEnd)) {
+    if (now.isBefore(notificationStart) ||
+        now.isAfter(notificationEnd)) {
       FlutterForegroundTask.stopService();
       return;
     }
@@ -244,33 +307,20 @@ class DailyLessonTaskHandler extends TaskHandler {
 
     FlutterForegroundTask.updateService(
       notificationTitle: 'Ders Programım',
-      notificationText: 'Günlük ders programınız takip ediliyor.',
+      notificationText: 'Günlük ders durumunuz takip ediliyor.',
     );
   }
 
-  DateTime? _parseTime(DateTime date, String value) {
-    final parts = value.trim().split(':');
-    if (parts.length != 2) return null;
+  String _formatDuration(Duration duration) {
+    final totalSeconds = duration.inSeconds;
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
 
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-
-    if (hour == null ||
-        minute == null ||
-        hour < 0 ||
-        hour > 23 ||
-        minute < 0 ||
-        minute > 59) {
-      return null;
+    if (minutes <= 0) {
+      return '$seconds saniye';
     }
 
-    return DateTime(date.year, date.month, date.day, hour, minute);
-  }
-
-  String _formatDuration(Duration duration) {
-    final minutes = duration.inMinutes;
-    if (minutes <= 0) return '1 dakikadan az';
-    return '$minutes dakika';
+    return '$minutes dakika $seconds saniye';
   }
 
   @override
