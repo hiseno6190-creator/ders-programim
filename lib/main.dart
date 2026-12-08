@@ -196,6 +196,24 @@ Timer? clockTimer;
     'Girişimcilik',
     'Yapay Zekâ Uygulamaları',
   ];
+  final elementaryLessons = [
+  'Türkçe',
+  'Matematik',
+  'Hayat Bilgisi',
+  'Fen Bilimleri',
+  'Sosyal Bilgiler',
+  'İngilizce',
+  'Din Kültürü ve Ahlak Bilgisi',
+  'Görsel Sanatlar',
+  'Müzik',
+  'Beden Eğitimi ve Oyun',
+  'Serbest Etkinlikler',
+  'Trafik Güvenliği',
+  'İnsan Hakları, Yurttaşlık ve Demokrasi',
+  'Rehberlik',
+  'İlkokulda Yabancı Dil',
+  'Bilişim Teknolojileri',
+];
 
   final schoolTypes = [
     'Anadolu Lisesi',
