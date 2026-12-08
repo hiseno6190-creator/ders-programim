@@ -4,9 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'notification_service.dart';
+import 'daily_notification_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  DailyNotificationService.initialize();
+
   runApp(const DersProgramimApp());
 }
 
@@ -283,6 +287,7 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
       setState(() => loading = false);
     }
     await refreshLessonNotifications();
+    await refreshDailyNotification();
   }
 
   Future<void> saveData() async {
