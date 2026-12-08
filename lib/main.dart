@@ -1100,7 +1100,7 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
     dailyNotification = value;
   });
   await saveData();
-  await refreshDailyNotification();
+  
 },
                       ),
                       SwitchListTile(
