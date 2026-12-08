@@ -282,6 +282,7 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
     if (mounted) {
       setState(() => loading = false);
     }
+    await refreshLessonNotifications();
   }
 
   Future<void> saveData() async {
