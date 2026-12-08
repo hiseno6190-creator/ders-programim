@@ -86,6 +86,7 @@ await FlutterForegroundTask.startService(
   notificationText: 'Günlük ders durumunuz hazırlanıyor.',
   callback: dailyNotificationCallback,
 );
+  }
   static Future<void> stop() async {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.stopService();
