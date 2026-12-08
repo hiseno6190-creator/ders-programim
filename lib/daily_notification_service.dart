@@ -66,22 +66,26 @@ class DailyNotificationService {
         lastEnd.add(const Duration(minutes: 10));
 
     // İlk derse 30 dakika kalmadan bildirim başlatma.
-    if (now.isBefore(notificationStart) ||
-        now.isAfter(notificationEnd)) {
-      return;
-    }
-
-    // Servis zaten çalışıyorsa yeniden başlatma.
-    if (await FlutterForegroundTask.isRunningService) return;
-
-    await FlutterForegroundTask.startService(
-      serviceId: serviceId,
-      notificationTitle: 'Ders Programım',
-      notificationText: 'Günlük ders durumunuz hazırlanıyor.',
-      callback: dailyNotificationCallback,
-    );
+if (now.isBefore(notificationStart) ||
+    now.isAfter(notificationEnd)) {
+  if (await FlutterForegroundTask.isRunningService) {
+    await FlutterForegroundTask.stopService();
   }
+  return;
+}
 
+// Servis çalışıyorsa yeni programla yeniden başlat.
+if (await FlutterForegroundTask.isRunningService) {
+  await FlutterForegroundTask.restartService();
+  return;
+}
+
+await FlutterForegroundTask.startService(
+  serviceId: serviceId,
+  notificationTitle: 'Ders Programım',
+  notificationText: 'Günlük ders durumunuz hazırlanıyor.',
+  callback: dailyNotificationCallback,
+);
   static Future<void> stop() async {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.stopService();
