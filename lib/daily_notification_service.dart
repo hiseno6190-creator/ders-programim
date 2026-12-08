@@ -316,16 +316,9 @@ class DailyLessonTaskHandler extends TaskHandler {
   }
 
   String _formatDuration(Duration duration) {
-    final totalSeconds = duration.inSeconds;
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
-
-    if (minutes <= 0) {
-      return '$seconds saniye';
-    }
-
-    return '$minutes dakika $seconds saniye';
-  }
+  final minutes = (duration.inSeconds / 60).ceil();
+  return '$minutes dakika';
+}
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
