@@ -464,24 +464,29 @@ if (dialogLevel == 'İlkokul') {
                         decoration: const InputDecoration(
                           labelText: 'Okul kademesi',
                         ),
-                        items: ['Ortaokul', 'Lise']
-                            .map((v) => DropdownMenuItem(
-                                  value: v,
-                                  child: Text(v),
-                                ))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v == null) return;
-                          setDialogState(() {
-                            dialogLevel = v;
-                            dialogGrade = v == 'Ortaokul'
-                                ? '5. Sınıf'
-                                : '9. Sınıf';
-                            dialogLesson = v == 'Ortaokul'
-                                ? middleLessons.first
-                                : highLessons.first;
-                          });
-                        },
+                        items: ['İlkokul', 'Ortaokul', 'Lise']
+    .map((v) => DropdownMenuItem(
+          value: v,
+          child: Text(v),
+        ))
+    .toList(),
+onChanged: (v) {
+  if (v == null) return;
+  setDialogState(() {
+    dialogLevel = v;
+
+    if (v == 'İlkokul') {
+      dialogGrade = '1. Sınıf';
+      dialogLesson = elementaryLessons.first;
+    } else if (v == 'Ortaokul') {
+      dialogGrade = '5. Sınıf';
+      dialogLesson = middleLessons.first;
+    } else {
+      dialogGrade = '9. Sınıf';
+      dialogLesson = highLessons.first;
+    }
+  });
+},
                       ),
                       if (dialogLevel == 'Lise')
                         DropdownButtonFormField<String>(
