@@ -1189,7 +1189,7 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
                           labelText: 'Okul kademesi',
                           border: OutlineInputBorder(),
                         ),
-                        items: ['Ortaokul', 'Lise']
+                        items: ['İlkokul', 'Ortaokul', 'Lise']
                             .map(
                               (value) => DropdownMenuItem(
                                 value: value,
