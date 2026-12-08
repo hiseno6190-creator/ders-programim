@@ -307,6 +307,7 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
     await prefs.setBool('preLessonNotification', preLessonNotification);
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
+    await refreshDailyNotification();
   }
   
   Future<void> refreshLessonNotifications() async {
@@ -318,7 +319,19 @@ if (savedPeriods != null && savedPeriods.length == periods.length) {
     vibration: vibration,
   );
   }
-  
+  Future<void> refreshDailyNotification() async {
+  if (!dailyNotification) {
+    await DailyNotificationService.stop();
+    return;
+  }
+
+  await DailyNotificationService.start(
+    schedule: schedule.map((e) => e.toJson()).toList(),
+    periods: periods,
+    days: days,
+    vibration: vibration,
+  );
+  }
 Future<void> editPeriod(int index) async {
   final parts = periods[index].split(' - ');
 
@@ -1076,7 +1089,6 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
     preLessonNotification = value;
   });
   await saveData();
-  await refreshLessonNotifications();
 },
                       ),
                       SwitchListTile(
