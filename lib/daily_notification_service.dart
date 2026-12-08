@@ -18,7 +18,7 @@ class DailyNotificationService {
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
-        eventAction: ForegroundTaskEventAction.repeat(20000),
+        eventAction: ForegroundTaskEventAction.repeat(1000),
         autoRunOnBoot: false,
         autoRunOnMyPackageReplaced: false,
         allowWakeLock: true,
@@ -317,9 +317,13 @@ class DailyLessonTaskHandler extends TaskHandler {
   }
 
   String _formatDuration(Duration duration) {
-  final minutes = (duration.inSeconds / 60).ceil();
-  return '$minutes dakika';
-}
+  final totalSeconds = duration.inSeconds;
+  final minutes = totalSeconds ~/ 60;
+  final seconds = totalSeconds % 60;
+
+  return '$minutes dakika '
+      '${seconds.toString().padLeft(2, '0')} saniye';
+  }
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
