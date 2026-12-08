@@ -1029,7 +1029,19 @@ if (sortedSchedule(days[selectedDayIndex]).isEmpty)
     ),
   ),
 ),
-
+const SizedBox(height: 24),
+const Padding(
+  padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+  child: Text(
+    'Bu uygulama Bilgisayar ve Öğretim Teknolojileri Öğretmeni Hüseyin Yapıcı tarafından yazılmıştır. Dilediğiniz gibi bu uygulamayı kullanabilir ve arkadaşlarınıza önerebilirsiniz.',
+    textAlign: TextAlign.center,
+    style: TextStyle(
+      fontSize: 12,
+      color: Colors.grey,
+      height: 1.4,
+    ),
+  ),
+),
       ],
     );
   }
