@@ -366,6 +366,54 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
     vibration: vibration,
   );
   }
+  String? validatePeriodTime(
+  int index,
+  int startMinutes,
+  int endMinutes,
+) {
+  if (startMinutes < 0 ||
+      endMinutes >= 24 * 60 ||
+      endMinutes <= startMinutes) {
+    return 'Bitiş saati başlangıç saatinden sonra olmalıdır.';
+  }
+
+  for (int i = 0; i < periods.length; i++) {
+    if (i == index) continue;
+
+    final parts = periods[i].split(' - ');
+    if (parts.length != 2) {
+      return '${i + 1}. ders saatinin biçimi hatalı.';
+    }
+
+    final startParts = parts[0].split(':');
+    final endParts = parts[1].split(':');
+
+    if (startParts.length != 2 || endParts.length != 2) {
+      return '${i + 1}. ders saatinin biçimi hatalı.';
+    }
+
+    final otherStartHour = int.tryParse(startParts[0]);
+    final otherStartMinute = int.tryParse(startParts[1]);
+    final otherEndHour = int.tryParse(endParts[0]);
+    final otherEndMinute = int.tryParse(endParts[1]);
+
+    if (otherStartHour == null ||
+        otherStartMinute == null ||
+        otherEndHour == null ||
+        otherEndMinute == null) {
+      return '${i + 1}. ders saatinin biçimi hatalı.';
+    }
+
+    final otherStart = otherStartHour * 60 + otherStartMinute;
+    final otherEnd = otherEndHour * 60 + otherEndMinute;
+
+    if (startMinutes < otherEnd && endMinutes > otherStart) {
+      return '${i + 1}. ders saatiyle çakışma var.';
+    }
+  }
+
+  return null;
+  }
   Future<void> addPeriod() async {
   if (periods.length >= 11) {
     ScaffoldMessenger.of(context).showSnackBar(
