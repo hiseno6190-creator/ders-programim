@@ -1168,7 +1168,14 @@ const Padding(
         ),
         const SizedBox(height: 12),
         Card(
-          child: Column(
+  shape: RoundedRectangleBorder(
+    side: BorderSide(
+      color: openSettings == 0 ? Colors.green : Colors.red,
+      width: 2,
+    ),
+    borderRadius: BorderRadius.circular(12),
+  ),
+  child: Column(
             children: [
               ListTile(
                 title: const Text(
