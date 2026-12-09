@@ -1309,7 +1309,7 @@ const Padding(
             ),
           ),
               const Divider(height: 1),
-                            Container(
+                       Container(
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: openSettings == 1
@@ -1319,23 +1319,31 @@ const Padding(
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: ListTile(
-                  title: const Text(
-                    'Ders Programı ve Sınıf Ayarları',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  trailing: Icon(
-                    openSettings == 1
-                        ? Icons.expand_less
-                        : Icons.expand_more,
-                  ),
-                  onTap: () {
-                    setState(() {
-                      openSettings = openSettings == 1 ? null : 1;
-                    });
-                  },
-                ),
-              ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text(
+                        'Ders Programı ve Sınıf Ayarları',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      trailing: Icon(
+                        openSettings == 1
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                      ),
+                      onTap: () {
+                        setState(() {
+                          openSettings =
+                              openSettings == 1 ? null : 1;
+                        });
+                      },
+                    ),
+                    if (openSettings == 1)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
               if (openSettings == 1)
                 Padding(
                   padding: const EdgeInsets.all(16),
