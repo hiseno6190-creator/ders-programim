@@ -427,24 +427,89 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
   final lastParts = periods.last.split(' - ');
   final timeParts = lastParts[1].split(':');
 
-  final lastEnd = int.parse(timeParts[0]) * 60 +
-      int.parse(timeParts[1]);
+  final lastEnd =
+      int.parse(timeParts[0]) * 60 + int.parse(timeParts[1]);
 
   final startMinutes = lastEnd + 10;
   final endMinutes = startMinutes + 40;
-  
-  final validationError = validatePeriodTime(
-  index,
-  startMinutes,
-  endMinutes,
-);
 
-if (validationError != null) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(validationError)),
+  final validationError = validatePeriodTime(
+    periods.length,
+    startMinutes,
+    endMinutes,
   );
-  return;
+
+  if (validationError != null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(validationError)),
+    );
+    return;
+  }
+
+  String formatMinutes(int value) {
+    final hour = value ~/ 60;
+    final minute = value % 60;
+    return '${hour.toString().padLeft(2, '0')}:'
+        '${minute.toString().padLeft(2, '0')}';
+  }
+
+  setState(() {
+    periods.add(
+      '${formatMinutes(startMinutes)} - ${formatMinutes(endMinutes)}',
+    );
+  });
+
+  await saveData();
+  await refreshLessonNotifications();
 }
+
+Future<void> editPeriod(int index) async {
+  final parts = periods[index].split(' - ');
+
+  TimeOfDay parseTime(String value) {
+    final p = value.split(':');
+    return TimeOfDay(
+      hour: int.parse(p[0]),
+      minute: int.parse(p[1]),
+    );
+  }
+
+  String formatTime(TimeOfDay time) {
+    return '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}';
+  }
+
+  final start = await showTimePicker(
+    context: context,
+    initialTime: parseTime(parts[0]),
+    helpText: '${index + 1}. ders başlangıç saati',
+  );
+
+  if (start == null || !mounted) return;
+
+  final end = await showTimePicker(
+    context: context,
+    initialTime: parseTime(parts[1]),
+    helpText: '${index + 1}. ders bitiş saati',
+  );
+
+  if (end == null || !mounted) return;
+
+  final startMinutes = start.hour * 60 + start.minute;
+  final endMinutes = end.hour * 60 + end.minute;
+
+  final validationError = validatePeriodTime(
+    index,
+    startMinutes,
+    endMinutes,
+  );
+
+  if (validationError != null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(validationError)),
+    );
+    return;
+  }
 
   setState(() {
     periods[index] = '${formatTime(start)} - ${formatTime(end)}';
