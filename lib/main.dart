@@ -1301,21 +1301,32 @@ const Padding(
                   ),
                 ),
               const Divider(height: 1),
-              ListTile(
-                title: const Text(
-                  'Ders Programı ve Sınıf Ayarları',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                            Container(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: openSettings == 1
+                        ? Colors.green
+                        : Colors.red,
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                trailing: Icon(
-                  openSettings == 1
-                      ? Icons.expand_less
-                      : Icons.expand_more,
+                child: ListTile(
+                  title: const Text(
+                    'Ders Programı ve Sınıf Ayarları',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  trailing: Icon(
+                    openSettings == 1
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      openSettings = openSettings == 1 ? null : 1;
+                    });
+                  },
                 ),
-                onTap: () {
-                  setState(() {
-                    openSettings = openSettings == 1 ? null : 1;
-                  });
-                },
               ),
               if (openSettings == 1)
                 Padding(
