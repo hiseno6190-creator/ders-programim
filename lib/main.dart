@@ -1344,12 +1344,7 @@ const Padding(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-              if (openSettings == 1)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+              
                       DropdownButtonFormField<String>(
                         value: schoolLevel,
                         isExpanded: true,
@@ -1498,9 +1493,12 @@ const Padding(
             ],
           ),
         ),
-      ],
-    );
-  }
+       ],
+      ),
+     ),
+    ],
+  );
+}
 
   Widget buildPersonalArea() {
     return ListView(
