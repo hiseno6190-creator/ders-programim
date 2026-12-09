@@ -432,99 +432,18 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
 
   final startMinutes = lastEnd + 10;
   final endMinutes = startMinutes + 40;
+  
+  final validationError = validatePeriodTime(
+  index,
+  startMinutes,
+  endMinutes,
+);
 
-  if (endMinutes >= 24 * 60) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Yeni ders saati eklenemiyor.')),
-    );
-    return;
-  }
-
-  String formatMinutes(int value) {
-    final hour = value ~/ 60;
-    final minute = value % 60;
-    return '${hour.toString().padLeft(2, '0')}:'
-        '${minute.toString().padLeft(2, '0')}';
-  }
-
-  setState(() {
-    periods.add(
-      '${formatMinutes(startMinutes)} - ${formatMinutes(endMinutes)}',
-    );
-  });
-
-  await saveData();
-  await refreshLessonNotifications();
-  }
-Future<void> editPeriod(int index) async {
-  final parts = periods[index].split(' - ');
-
-  TimeOfDay parseTime(String value) {
-    final p = value.split(':');
-    return TimeOfDay(
-      hour: int.parse(p[0]),
-      minute: int.parse(p[1]),
-    );
-  }
-
-  String formatTime(TimeOfDay time) {
-    return '${time.hour.toString().padLeft(2, '0')}:'
-        '${time.minute.toString().padLeft(2, '0')}';
-  }
-
-  final start = await showTimePicker(
-    context: context,
-    initialTime: parseTime(parts[0]),
-    helpText: '${index + 1}. ders başlangıç saati',
-  );
-
-  if (start == null || !mounted) return;
-
-  final end = await showTimePicker(
-    context: context,
-    initialTime: parseTime(parts[1]),
-    helpText: '${index + 1}. ders bitiş saati',
-  );
-
-  if (end == null || !mounted) return;
-
-  final startMinutes = start.hour * 60 + start.minute;
-  final endMinutes = end.hour * 60 + end.minute;
-
-  if (endMinutes <= startMinutes) {
+if (validationError != null) {
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('Bitiş saati başlangıç saatinden sonra olmalıdır.'),
-    ),
+    SnackBar(content: Text(validationError)),
   );
   return;
-}
-
-for (int i = 0; i < periods.length; i++) {
-  if (i == index) continue;
-
-  final otherParts = periods[i].split(' - ');
-  if (otherParts.length != 2) continue;
-
-  final otherStartParts = otherParts[0].split(':');
-  final otherEndParts = otherParts[1].split(':');
-  if (otherStartParts.length != 2 || otherEndParts.length != 2) continue;
-
-  final otherStart =
-      int.parse(otherStartParts[0]) * 60 + int.parse(otherStartParts[1]);
-  final otherEnd =
-      int.parse(otherEndParts[0]) * 60 + int.parse(otherEndParts[1]);
-
-  if (startMinutes < otherEnd && endMinutes > otherStart) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${i + 1}. ders saatiyle çakışma var. Lütfen farklı bir saat seçin.',
-        ),
-      ),
-    );
-    return;
-  }
 }
 
   setState(() {
