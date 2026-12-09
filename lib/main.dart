@@ -1167,16 +1167,21 @@ const Padding(
           style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        Card(
-  shape: RoundedRectangleBorder(
-    side: BorderSide(
-      color: openSettings == 0 ? Colors.green : Colors.red,
-      width: 2,
-    ),
-    borderRadius: BorderRadius.circular(12),
-  ),
-  child: Column(
+                Card(
+          child: Column(
             children: [
+              Container(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: openSettings == 0
+                        ? Colors.green
+                        : Colors.red,
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  children: [
               ListTile(
                 title: const Text(
                   'Saatler ve Bildirimler',
@@ -1300,6 +1305,9 @@ const Padding(
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
               const Divider(height: 1),
                             Container(
                 decoration: BoxDecoration(
