@@ -1178,7 +1178,7 @@ const Padding(
   border: Border.all(
     color: openSettings == 0
         ? Colors.green
-        : Colors.red,
+        : Colors.blue,
     width: 2,
   ),
   borderRadius: BorderRadius.circular(12),
@@ -1324,7 +1324,7 @@ const Padding(
   border: Border.all(
     color: openSettings == 1
         ? Colors.green
-        : Colors.red,
+        : Colors.blue,
     width: 2,
   ),
   borderRadius: BorderRadius.circular(12),
