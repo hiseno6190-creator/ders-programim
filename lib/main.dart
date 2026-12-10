@@ -1657,7 +1657,20 @@ Widget buildPersonalArea() {
       ),
       const SizedBox(height: 12),
 
-      Card(
+      
+      Container(
+        decoration: BoxDecoration(
+          color: openPersonal == 0
+              ? Colors.green.withOpacity(0.06)
+              : Colors.transparent,
+          border: Border.all(
+            color: openPersonal == 0
+                ? Colors.green
+                : Colors.blue,
+            width: 2,
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Column(
           children: [
             ListTile(
@@ -1678,7 +1691,6 @@ Widget buildPersonalArea() {
                 });
               },
             ),
-
             if (openPersonal == 0) ...[
               const Divider(height: 1),
               Padding(
@@ -1693,17 +1705,12 @@ Widget buildPersonalArea() {
                         label: const Text('Yeni Not Ekle'),
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     if (personalNotes.isEmpty)
                       const Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text(
-                          'Henüz not eklemediniz.',
-                        ),
+                        child: Text('Henüz not eklemediniz.'),
                       ),
-
                     ...personalNotes.asMap().entries.map((entry) {
                       final index = entry.key;
                       final note = entry.value;
