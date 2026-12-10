@@ -1249,8 +1249,17 @@ const Padding(
         ),
         const SizedBox(height: 12),
         
-        Card(
+        
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: Colors.blue,
+              width: 2,
+            ),
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Padding(
+            
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
