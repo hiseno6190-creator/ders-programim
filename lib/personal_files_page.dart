@@ -9,8 +9,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cross_file/cross_file.dart';
 
 class PersonalFilesPage extends StatefulWidget {
-  const PersonalFilesPage({super.key});
+  final VoidCallback? onBack;
 
+  const PersonalFilesPage({
+    super.key,
+    this.onBack,
+  });
   @override
   State<PersonalFilesPage> createState() => _PersonalFilesPageState();
 }
@@ -382,6 +386,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(currentTitle),
+        
         leading: currentDirectory != null &&
                 rootDirectory != null &&
                 currentDirectory!.path != rootDirectory!.path
@@ -392,7 +397,13 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                   await refreshFiles();
                 },
               )
-            : null,
+            : widget.onBack != null
+                ? IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: widget.onBack,
+                  )
+                : null,
+
         actions: [
           IconButton(
             tooltip: 'Klasör oluştur',
