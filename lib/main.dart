@@ -1149,12 +1149,6 @@ onChanged: (v) {
             ],
           ),
         ),
-        
-        const SizedBox(height: 20),
-        const Text(
-          'Haftalık Program',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
         const SizedBox(height: 10),
         
 Container(
