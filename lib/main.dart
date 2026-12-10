@@ -90,6 +90,7 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   int selectedMenu = 0;
+  bool showPersonalFiles = false;
   int selectedDayIndex = DateTime.now().weekday >= 1 &&
         DateTime.now().weekday <= 5
     ? DateTime.now().weekday - 1
