@@ -1105,7 +1105,7 @@ Container(
       final selected = selectedDayIndex == index;
 
             return Padding(
-        padding: const EdgeInsets.only(right: 5),
+        padding: const EdgeInsets.only(right: 2),
         child: GestureDetector(
           onTap: () {
             setState(() {
@@ -1114,7 +1114,7 @@ Container(
           },
           child: Container(
             padding: const EdgeInsets.symmetric(
-              horizontal: 9,
+              horizontal: 5,
               vertical: 11,
             ),
             decoration: BoxDecoration(
