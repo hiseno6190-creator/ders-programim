@@ -1190,6 +1190,41 @@ const Padding(
           style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
+        
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: schoolController,
+                  decoration: const InputDecoration(
+                    labelText: 'Okul adı',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    schoolName = value;
+                    saveData();
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: teacherController,
+                  decoration: const InputDecoration(
+                    labelText: 'Öğretmen adı',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    teacherName = value;
+                    saveData();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        
                 Card(
           child: Column(
             children: [
@@ -1233,29 +1268,7 @@ const Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      TextField(
-                        controller: schoolController,
-                        decoration: const InputDecoration(
-                          labelText: 'Okul adı',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) {
-                          schoolName = value;
-                          saveData();
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: teacherController,
-                        decoration: const InputDecoration(
-                          labelText: 'Öğretmen adı',
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (value) {
-                          teacherName = value;
-                          saveData();
-                        },
-                      ),
+                      
                       const SizedBox(height: 16),
                       const Align(
                         alignment: Alignment.centerLeft,
