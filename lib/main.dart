@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'notification_service.dart';
+import 'personal_files_page.dart';
 import 'daily_notification_service.dart';
 
 Future<void> main() async {
@@ -1757,10 +1758,13 @@ Widget buildPersonalArea() {
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
-            setState(() {
-              openPersonal = openPersonal == 1 ? null : 1;
-            });
-          },
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const PersonalFilesPage(),
+    ),
+  );
+},
         ),
       ),
     ],
