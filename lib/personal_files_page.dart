@@ -440,21 +440,45 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                         final entry = entries[index];
                         final name = entry.uri.pathSegments.last;
 
+                        
                         if (entry is Directory) {
-                          return ListTile(
-                            leading: const Icon(
-                              Icons.folder,
-                              color: Colors.amber,
+                          return Container(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
                             ),
-                            title: Text(name),
-                            trailing: const Icon(
-                              Icons.chevron_right,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.blue,
+                                width: 2,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            onTap: () async {
-                              currentDirectory = entry;
-                              await refreshFiles();
-                            },
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.folder,
+                                color: Colors.amber,
+                              ),
+                              title: Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              trailing: const Icon(
+                                Icons.chevron_right,
+                              ),
+                              onTap: () async {
+                                currentDirectory = entry;
+                                await refreshFiles();
+                              },
+                            ),
                           );
+                        }
+
                         }
 
                         if (entry is File) {
