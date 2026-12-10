@@ -949,7 +949,9 @@ onChanged: (v) {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: selectedMenu == 2 && showPersonalFiles
+    ? null
+    : AppBar(
         title: const Text(
           'Ders Programım',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -958,19 +960,32 @@ onChanged: (v) {
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
-      body: IndexedStack(
-        index: selectedMenu,
-        children: [
-          buildHome(),
-          buildSettings(),
-          buildPersonalArea(),
-        ],
-      ),
+     
+      body: selectedMenu == 2 && showPersonalFiles
+          ? PersonalFilesPage(
+              onBack: () {
+                setState(() {
+                  showPersonalFiles = false;
+                });
+              },
+            )
+          : IndexedStack(
+              index: selectedMenu,
+              children: [
+                buildHome(),
+                buildSettings(),
+                buildPersonalArea(),
+              ],
+            ),
+
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedMenu,
         onDestinationSelected: (index) {
-          setState(() => selectedMenu = index);
-        },
+  setState(() {
+    selectedMenu = index;
+    showPersonalFiles = false;
+  });
+},
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -1758,13 +1773,10 @@ Widget buildPersonalArea() {
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const PersonalFilesPage(),
-              ),
-            );
-          },
+  setState(() {
+    showPersonalFiles = true;
+  });
+},
         ),
       ),
 
