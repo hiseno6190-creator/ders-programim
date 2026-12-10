@@ -95,6 +95,7 @@ class _MainPageState extends State<MainPage> {
     : 0;
   int? openSettings;
   int? openPersonal;
+  List<Map<String, String>> personalNotes = [];
 
   bool loading = true;
   bool preLessonNotification = true;
@@ -300,6 +301,18 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
       }
     }
 
+    final savedNotes = prefs.getString('personalNotes');
+
+if (savedNotes != null) {
+  try {
+    final List decodedNotes = jsonDecode(savedNotes);
+    personalNotes = decodedNotes.map((item) {
+      return Map<String, String>.from(item);
+    }).toList();
+  } catch (_) {
+    personalNotes = [];
+  }
+}
     schoolName = prefs.getString('schoolName') ?? '';
     teacherName = prefs.getString('teacherName') ?? '';
     schoolLevel = prefs.getString('schoolLevel') ?? 'Ortaokul';
@@ -342,6 +355,15 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
     await refreshDailyNotification();
+  }
+
+  Future<void> savePersonalNotes() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  await prefs.setString(
+    'personalNotes',
+    jsonEncode(personalNotes),
+  );
   }
   
   Future<void> refreshLessonNotifications() async {
@@ -1514,48 +1536,228 @@ const Padding(
   );
 }
 
-  Widget buildPersonalArea() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'Kişisel Alan',
-          style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+Future<void> editPersonalNote({int? index}) async {
+  final titleController = TextEditingController(
+    text: index == null ? '' : personalNotes[index]['title'] ?? '',
+  );
+  final contentController = TextEditingController(
+    text: index == null ? '' : personalNotes[index]['content'] ?? '',
+  );
+
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(index == null ? 'Yeni Not' : 'Notu Düzenle'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(
+                labelText: 'Not başlığı',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: contentController,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                labelText: 'Not içeriği',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.note_alt_outlined),
-            title: const Text('Notlarım'),
-            subtitle: const Text('Kişisel notlarınızı burada tutabilirsiniz.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (titleController.text.trim().isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Notlar bölümü sonraki aşamada eklenecek.'),
+                  content: Text('Not başlığı boş bırakılamaz.'),
                 ),
               );
-            },
-          ),
-        ),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.folder_outlined),
-            title: const Text('Dosyalarım'),
-            subtitle: const Text('Dosya ve klasörlerinizi düzenleyin.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Dosyalar bölümü sonraki aşamada eklenecek.'),
-                ),
-              );
-            },
-          ),
+              return;
+            }
+            Navigator.pop(dialogContext, true);
+          },
+          child: const Text('Kaydet'),
         ),
       ],
-    );
+    ),
+  );
+
+  if (result == true) {
+    final note = {
+      'title': titleController.text.trim(),
+      'content': contentController.text.trim(),
+    };
+
+    setState(() {
+      if (index == null) {
+        personalNotes.add(note);
+      } else {
+        personalNotes[index] = note;
+      }
+    });
+
+    await savePersonalNotes();
   }
+
+  titleController.dispose();
+  contentController.dispose();
+}
+
+Future<void> deletePersonalNote(int index) async {
+  final confirm = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Not silinsin mi?'),
+      content: const Text('Bu not kalıcı olarak silinecek.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Sil'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirm == true) {
+    setState(() {
+      personalNotes.removeAt(index);
+    });
+    await savePersonalNotes();
+  }
+}
+  
+  
+Widget buildPersonalArea() {
+  return ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const Text(
+        'Kişisel Alan',
+        style: TextStyle(
+          fontSize: 23,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 12),
+
+      Card(
+        child: Column(
+          children: [
+            ListTile(
+              leading: const Icon(
+                Icons.note_alt_outlined,
+                color: Colors.blue,
+              ),
+              title: const Text('Notlarım'),
+              subtitle: Text('${personalNotes.length} kayıtlı not'),
+              trailing: Icon(
+                openPersonal == 0
+                    ? Icons.expand_less
+                    : Icons.expand_more,
+              ),
+              onTap: () {
+                setState(() {
+                  openPersonal = openPersonal == 0 ? null : 0;
+                });
+              },
+            ),
+
+            if (openPersonal == 0) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => editPersonalNote(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Yeni Not Ekle'),
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    if (personalNotes.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'Henüz not eklemediniz.',
+                        ),
+                      ),
+
+                    ...personalNotes.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final note = entry.value;
+
+                      return Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.description_outlined),
+                          title: Text(
+                            note['title'] ?? '',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(
+                            note['content'] ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => editPersonalNote(index: index),
+                          trailing: IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: Colors.red,
+                            ),
+                            onPressed: () => deletePersonalNote(index),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.folder_outlined),
+          title: const Text('Dosyalarım'),
+          subtitle: const Text(
+            'Dosya ve klasörlerinizi düzenleyin.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            setState(() {
+              openPersonal = openPersonal == 1 ? null : 1;
+            });
+          },
+        ),
+      ),
+    ],
+  );
 }
 
       
