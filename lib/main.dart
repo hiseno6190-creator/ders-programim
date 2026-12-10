@@ -1012,29 +1012,93 @@ onChanged: (v) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-  borderRadius: BorderRadius.circular(12),
-  child: Image.asset(
-    'assets/ders_programim_icon.png',
-    width: 58,
-    height: 58,
-    fit: BoxFit.cover,
-  ),
-),
-              const SizedBox(height: 12),
-              Text(
-  schoolName.isEmpty ? 'Ders Programım' : schoolName,
-  style: const TextStyle(
-    color: Colors.white,
-    fontSize: 24,
-    fontWeight: FontWeight.bold,
-  ),
-),
-              const SizedBox(height: 6),
-              Text(
-                teacherName.isEmpty ? 'Derslerinizi takip edin.' : teacherName,
-                style: const TextStyle(color: Colors.white70),
+              
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  const teacherStyle = TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  );
+
+                  final availableTextWidth =
+                      constraints.maxWidth - 58 - 12;
+
+                  final teacherPainter = TextPainter(
+                    text: TextSpan(
+                      text: teacherName,
+                      style: teacherStyle,
+                    ),
+                    maxLines: 1,
+                    textDirection: Directionality.of(context),
+                  )..layout(maxWidth: availableTextWidth);
+
+                  final teacherFits =
+                      teacherName.isEmpty ||
+                      !teacherPainter.didExceedMaxLines;
+
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset(
+                              'assets/ders_programim_icon.png',
+                              width: 58,
+                              height: 58,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  schoolName.isEmpty
+                                      ? 'Ders Programım'
+                                      : schoolName,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (teacherFits)
+                                  Text(
+                                    teacherName.isEmpty
+                                        ? 'Derslerinizi takip edin.'
+                                        : teacherName,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: teacherStyle,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!teacherFits)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              teacherName,
+                              textAlign: TextAlign.center,
+                              style: teacherStyle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
+
               
                             const SizedBox(height: 20),
               Row(
