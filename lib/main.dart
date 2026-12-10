@@ -1172,17 +1172,24 @@ const Padding(
             children: [
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: openSettings == 0
-                        ? Colors.green
-                        : Colors.red,
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+  color: openSettings == 0
+      ? Colors.green.withOpacity(0.06)
+      : Colors.transparent,
+  border: Border.all(
+    color: openSettings == 0
+        ? Colors.green
+        : Colors.red,
+    width: 2,
+  ),
+  borderRadius: BorderRadius.circular(12),
+),
                 child: Column(
                   children: [
               ListTile(
+                leading: const Icon(
+  Icons.access_time,
+  color: Colors.blue,
+),
                 title: const Text(
                   'Saatler ve Bildirimler',
                   style: TextStyle(fontWeight: FontWeight.bold),
@@ -1311,17 +1318,24 @@ const Padding(
               const Divider(height: 1),
                        Container(
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: openSettings == 1
-                        ? Colors.green
-                        : Colors.red,
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+  color: openSettings == 1
+      ? Colors.green.withOpacity(0.06)
+      : Colors.transparent,
+  border: Border.all(
+    color: openSettings == 1
+        ? Colors.green
+        : Colors.red,
+    width: 2,
+  ),
+  borderRadius: BorderRadius.circular(12),
+),
                 child: Column(
                   children: [
                     ListTile(
+                      leading: const Icon(
+  Icons.calendar_month,
+  color: Colors.blue,
+),
                       title: const Text(
                         'Ders Programı ve Sınıf Ayarları',
                         style: TextStyle(fontWeight: FontWeight.bold),
