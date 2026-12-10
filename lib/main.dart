@@ -1759,5 +1759,5 @@ Widget buildPersonalArea() {
     ],
   );
 }
-
+}
       
