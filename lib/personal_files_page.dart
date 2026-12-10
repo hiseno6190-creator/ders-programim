@@ -438,7 +438,10 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                       itemCount: entries.length,
                       itemBuilder: (context, index) {
                         final entry = entries[index];
-                        final name = entry.uri.pathSegments.last;
+                        final name = entry.path
+    .split(Platform.pathSeparator)
+    .where((part) => part.isNotEmpty)
+    .last;
 
                         
                         if (entry is Directory) {
