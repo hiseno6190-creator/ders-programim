@@ -1,0 +1,509 @@
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
+
+class PersonalFilesPage extends StatefulWidget {
+  const PersonalFilesPage({super.key});
+
+  @override
+  State<PersonalFilesPage> createState() => _PersonalFilesPageState();
+}
+
+class _PersonalFilesPageState extends State<PersonalFilesPage> {
+  Directory? rootDirectory;
+  Directory? currentDirectory;
+  List<FileSystemEntity> entries = [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    initializeStorage();
+  }
+
+  Future<void> initializeStorage() async {
+    final appDirectory = await getApplicationDocumentsDirectory();
+
+    final root = Directory(
+      '${appDirectory.path}/personal_files',
+    );
+
+    if (!await root.exists()) {
+      await root.create(recursive: true);
+    }
+
+    rootDirectory = root;
+    currentDirectory = root;
+
+    await refreshFiles();
+  }
+
+  Future<void> refreshFiles() async {
+    if (currentDirectory == null) return;
+
+    final items = await currentDirectory!.list(
+      followLinks: false,
+    ).toList();
+
+    items.sort((a, b) {
+      final aIsDirectory = a is Directory;
+      final bIsDirectory = b is Directory;
+
+      if (aIsDirectory && !bIsDirectory) return -1;
+      if (!aIsDirectory && bIsDirectory) return 1;
+
+      return a.path.toLowerCase().compareTo(
+            b.path.toLowerCase(),
+          );
+    });
+
+    if (!mounted) return;
+
+    setState(() {
+      entries = items;
+      loading = false;
+    });
+  }
+
+  String get currentTitle {
+    if (currentDirectory == null ||
+        rootDirectory == null ||
+        currentDirectory!.path == rootDirectory!.path) {
+      return 'Dosyalarım';
+    }
+
+    return currentDirectory!.path
+        .replaceFirst('${rootDirectory!.path}/', '');
+  }
+
+  Future<void> importFiles() async {
+    final result = await FilePicker.platform.pickFiles(
+      allowMultiple: true,
+      type: FileType.any,
+      withData: false,
+    );
+
+    if (result == null || currentDirectory == null) return;
+
+    int copiedCount = 0;
+
+    for (final selected in result.files) {
+      final sourcePath = selected.path;
+
+      if (sourcePath == null) continue;
+
+      final sourceFile = File(sourcePath);
+
+      if (!await sourceFile.exists()) continue;
+
+      final targetPath = uniqueFilePath(
+        currentDirectory!,
+        selected.name,
+      );
+
+      await sourceFile.copy(targetPath);
+      copiedCount++;
+    }
+
+    await refreshFiles();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$copiedCount dosya uygulamaya kopyalandı.'),
+      ),
+    );
+  }
+
+  String uniqueFilePath(Directory directory, String fileName) {
+    final dotIndex = fileName.lastIndexOf('.');
+
+    final hasExtension = dotIndex > 0;
+
+    final baseName = hasExtension
+        ? fileName.substring(0, dotIndex)
+        : fileName;
+
+    final extension = hasExtension
+        ? fileName.substring(dotIndex)
+        : '';
+
+    String candidate = '${directory.path}/$fileName';
+    int number = 1;
+
+    while (File(candidate).existsSync() ||
+        Directory(candidate).existsSync()) {
+      candidate =
+          '${directory.path}/$baseName ($number)$extension';
+      number++;
+    }
+
+    return candidate;
+  }
+
+  Future<void> createFolder() async {
+    final controller = TextEditingController();
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Yeni klasör'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Klasör adı',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(
+                dialogContext,
+                controller.text.trim(),
+              );
+            },
+            child: const Text('Oluştur'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (name == null ||
+        name.isEmpty ||
+        currentDirectory == null) {
+      return;
+    }
+
+    if (name.contains('/') || name.contains('\\')) {
+      showMessage('Klasör adı geçersiz.');
+      return;
+    }
+
+    final folder = Directory(
+      '${currentDirectory!.path}/$name',
+    );
+
+    if (await folder.exists()) {
+      showMessage('Bu isimde bir klasör zaten var.');
+      return;
+    }
+
+    await folder.create();
+    await refreshFiles();
+  }
+
+  List<Directory> getAllFolders() {
+    final folders = <Directory>[];
+
+    void scan(Directory directory) {
+      folders.add(directory);
+
+      for (final entity in directory.listSync(
+        followLinks: false,
+      )) {
+        if (entity is Directory) {
+          scan(entity);
+        }
+      }
+    }
+
+    if (rootDirectory != null) {
+      scan(rootDirectory!);
+    }
+
+    return folders;
+  }
+
+  String folderDisplayName(Directory folder) {
+    if (folder.path == rootDirectory?.path) {
+      return 'Dosyalarım (Ana klasör)';
+    }
+
+    return folder.path.replaceFirst(
+      '${rootDirectory!.path}/',
+      '',
+    );
+  }
+
+  Future<void> moveFile(File file) async {
+    final folders = getAllFolders();
+
+    final destinationPath = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Taşınacak klasörü seçin'),
+        children: folders.map((folder) {
+          return SimpleDialogOption(
+            onPressed: () {
+              Navigator.pop(dialogContext, folder.path);
+            },
+            child: Row(
+              children: [
+                const Icon(Icons.folder_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(folderDisplayName(folder)),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+
+    if (destinationPath == null) return;
+
+    final destination = Directory(destinationPath);
+
+    if (file.parent.path == destination.path) {
+      showMessage('Dosya zaten bu klasörde.');
+      return;
+    }
+
+    final newPath = uniqueFilePath(
+      destination,
+      file.uri.pathSegments.last,
+    );
+
+    await file.copy(newPath);
+    await file.delete();
+
+    await refreshFiles();
+
+    if (!mounted) return;
+
+    showMessage('Dosya taşındı.');
+  }
+
+  Future<void> openFile(File file) async {
+    await OpenFilex.open(file.path);
+  }
+
+  Future<void> shareFile(File file) async {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+      ),
+    );
+  }
+
+  Future<void> deleteFile(File file) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Dosya silinsin mi?'),
+        content: Text(
+          '${file.uri.pathSegments.last} uygulamadaki dosyalarınızdan silinecek.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    await file.delete();
+    await refreshFiles();
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  IconData fileIcon(String fileName) {
+    final extension = fileName.split('.').last.toLowerCase();
+
+    if (['pdf'].contains(extension)) {
+      return Icons.picture_as_pdf_outlined;
+    }
+
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(extension)) {
+      return Icons.image_outlined;
+    }
+
+    if (['mp3', 'wav', 'm4a', 'ogg'].contains(extension)) {
+      return Icons.audio_file_outlined;
+    }
+
+    if (['mp4', 'mov', 'avi', 'mkv'].contains(extension)) {
+      return Icons.video_file_outlined;
+    }
+
+    if (['xls', 'xlsx', 'csv'].contains(extension)) {
+      return Icons.table_chart_outlined;
+    }
+
+    if (['doc', 'docx', 'txt'].contains(extension)) {
+      return Icons.description_outlined;
+    }
+
+    if (['ppt', 'pptx'].contains(extension)) {
+      return Icons.slideshow_outlined;
+    }
+
+    if (['zip', 'rar', '7z'].contains(extension)) {
+      return Icons.archive_outlined;
+    }
+
+    return Icons.insert_drive_file_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(currentTitle),
+        leading: currentDirectory != null &&
+                rootDirectory != null &&
+                currentDirectory!.path != rootDirectory!.path
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () async {
+                  currentDirectory = currentDirectory!.parent;
+                  await refreshFiles();
+                },
+              )
+            : null,
+        actions: [
+          IconButton(
+            tooltip: 'Klasör oluştur',
+            icon: const Icon(Icons.create_new_folder_outlined),
+            onPressed: createFolder,
+          ),
+          IconButton(
+            tooltip: 'Dosya ekle',
+            icon: const Icon(Icons.upload_file),
+            onPressed: importFiles,
+          ),
+        ],
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: refreshFiles,
+              child: entries.isEmpty
+                  ? ListView(
+                      children: const [
+                        SizedBox(height: 100),
+                        Icon(
+                          Icons.folder_open_outlined,
+                          size: 64,
+                          color: Colors.grey,
+                        ),
+                        SizedBox(height: 12),
+                        Center(
+                          child: Text(
+                            'Bu klasör henüz boş.',
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Center(
+                          child: Text(
+                            'Dosya eklemek veya klasör oluşturmak için üstteki simgeleri kullanın.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      itemCount: entries.length,
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        final name = entry.uri.pathSegments.last;
+
+                        if (entry is Directory) {
+                          return ListTile(
+                            leading: const Icon(
+                              Icons.folder,
+                              color: Colors.amber,
+                            ),
+                            title: Text(name),
+                            trailing: const Icon(
+                              Icons.chevron_right,
+                            ),
+                            onTap: () async {
+                              currentDirectory = entry;
+                              await refreshFiles();
+                            },
+                          );
+                        }
+
+                        if (entry is File) {
+                          return ListTile(
+                            leading: Icon(fileIcon(name)),
+                            title: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: () => openFile(entry),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'open') {
+                                  openFile(entry);
+                                } else if (value == 'share') {
+                                  shareFile(entry);
+                                } else if (value == 'move') {
+                                  moveFile(entry);
+                                } else if (value == 'delete') {
+                                  deleteFile(entry);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'open',
+                                  child: Text('Aç'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'share',
+                                  child: Text('Paylaş'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'move',
+                                  child: Text('Başka klasöre taşı'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Sil'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        return const SizedBox.shrink();
+                      },
+                    ),
+            ),
+    );
+  }
+}
