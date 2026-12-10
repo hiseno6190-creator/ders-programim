@@ -479,8 +479,6 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                           );
                         }
 
-                        }
-
                         if (entry is File) {
                           return ListTile(
                             leading: Icon(fileIcon(name)),
