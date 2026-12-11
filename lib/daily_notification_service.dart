@@ -19,43 +19,39 @@ class DailyNotificationService {
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.repeat(1000),
-        autoRunOnBoot: false,
-        autoRunOnMyPackageReplaced: false,
+        autoRunOnBoot: true,
+        autoRunOnMyPackageReplaced: true,
         allowWakeLock: true,
       ),
     );
   }
 
+  
   static Future<void> start({
     required List<Map<String, dynamic>> schedule,
     required List<String> periods,
     required List<String> days,
     required bool vibration,
   }) async {
-    await FlutterForegroundTask.saveData(
-      key: 'daily_schedule',
-      value: jsonEncode(schedule),
-    );
-    await FlutterForegroundTask.saveData(
-      key: 'daily_periods',
-      value: jsonEncode(periods),
-    );
-    await FlutterForegroundTask.saveData(
-      key: 'daily_days',
-      value: jsonEncode(days),
-    );
-    await FlutterForegroundTask.saveData(
-      key: 'daily_vibration',
-      value: vibration,
-    );
-
     final now = DateTime.now();
     final today = _todayName(now);
 
-    if (!days.contains(today)) return;
+    if (!days.contains(today)) {
+      await stop();
+      return;
+    }
 
-    final entries = _buildEntries(schedule, periods, today, now);
-    if (entries.isEmpty) return;
+    final entries = _buildEntries(
+      schedule,
+      periods,
+      today,
+      now,
+    );
+
+    if (entries.isEmpty) {
+      await stop();
+      return;
+    }
 
     final firstStart = entries.first['start'] as DateTime;
     final lastEnd = entries.last['end'] as DateTime;
@@ -65,28 +61,61 @@ class DailyNotificationService {
     final notificationEnd =
         lastEnd.add(const Duration(minutes: 10));
 
-    // İlk derse 30 dakika kalmadan bildirim başlatma.
-if (now.isBefore(notificationStart) ||
-    now.isAfter(notificationEnd)) {
-  if (await FlutterForegroundTask.isRunningService) {
-    await FlutterForegroundTask.stopService();
-  }
-  return;
-}
+    if (now.isBefore(notificationStart) ||
+        now.isAfter(notificationEnd)) {
+      await stop();
+      return;
+    }
 
-// Servis çalışıyorsa yeni programla yeniden başlat.
-if (await FlutterForegroundTask.isRunningService) {
-  await FlutterForegroundTask.restartService();
-  return;
-}
+    // Servis zaten çalışıyorsa tekrar başlatma.
+    if (await FlutterForegroundTask.isRunningService) {
+      return;
+    }
 
-await FlutterForegroundTask.startService(
-  serviceId: serviceId,
-  notificationTitle: 'Ders Programım',
-  notificationText: 'Günlük ders durumunuz hazırlanıyor.',
-  callback: dailyNotificationCallback,
-);
+    await FlutterForegroundTask.saveData(
+      key: 'daily_schedule',
+      value: jsonEncode(schedule),
+    );
+
+    await FlutterForegroundTask.saveData(
+      key: 'daily_periods',
+      value: jsonEncode(periods),
+    );
+
+    await FlutterForegroundTask.saveData(
+      key: 'daily_days',
+      value: jsonEncode(days),
+    );
+
+    await FlutterForegroundTask.saveData(
+      key: 'daily_vibration',
+      value: vibration,
+    );
+
+    await FlutterForegroundTask.startService(
+      serviceId: serviceId,
+      notificationTitle: 'Ders Programım',
+      notificationText: 'Günlük ders durumunuz hazırlanıyor.',
+      callback: dailyNotificationCallback,
+    );
   }
+
+  static Future<void> refresh({
+    required List<Map<String, dynamic>> schedule,
+    required List<String> periods,
+    required List<String> days,
+    required bool vibration,
+  }) async {
+    await stop();
+
+    await start(
+      schedule: schedule,
+      periods: periods,
+      days: days,
+      vibration: vibration,
+    );
+  }
+
   static Future<void> stop() async {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.stopService();
