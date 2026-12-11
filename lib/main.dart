@@ -503,6 +503,7 @@ Future<void> ensureDailyNotification() async {
 
   await saveData();
   await refreshLessonNotifications();
+  await refreshDailyNotification(); 
 }
 
 Future<void> editPeriod(int index) async {
@@ -559,6 +560,7 @@ Future<void> editPeriod(int index) async {
 
   await saveData();
   await refreshLessonNotifications();
+  await refreshDailyNotification();
 }
   void changeLevel(String value) {
     setState(() {
@@ -825,6 +827,7 @@ onChanged: (v) {
 
     await saveData();
     await refreshLessonNotifications();
+    await refreshDailyNotification();
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -836,6 +839,7 @@ onChanged: (v) {
     setState(() => schedule.removeWhere((e) => e.id == entry.id));
     await saveData();
     await refreshLessonNotifications();
+    await refreshDailyNotification();
   }
 
   int dayNumber(String day) => days.indexOf(day);
