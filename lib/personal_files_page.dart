@@ -704,21 +704,35 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                             onTap: () => openFile(entry),
                             trailing: PopupMenuButton<String>(
                               onSelected: (value) {
-                                if (value == 'open') {
-                                  openFile(entry);
-                                } else if (value == 'share') {
-                                  shareFile(entry);
-                                } else if (value == 'move') {
-                                  moveFile(entry);
-                                } else if (value == 'delete') {
-                                  deleteFile(entry);
-                                }
+                                
+if (value == 'open') {
+  openFile(entry);
+} else if (value == 'rename') {
+  renameFile(entry);
+} else if (value == 'share') {
+  shareFile(entry);
+} else if (value == 'move') {
+  moveFile(entry);
+} else if (value == 'delete') {
+  deleteFile(entry);
+}
+
                               },
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
                                   value: 'open',
                                   child: Text('Aç'),
                                 ),
+                                PopupMenuItem(
+  value: 'rename',
+  child: Row(
+    children: [
+      Icon(Icons.edit_outlined),
+      SizedBox(width: 10),
+      Text('Dosya adını değiştir'),
+    ],
+  ),
+),
                                 PopupMenuItem(
                                   value: 'share',
                                   child: Text('Paylaş'),
