@@ -1451,7 +1451,7 @@ const Padding(
     dailyNotification = value;
   });
   await saveData();
-  
+  await refreshDailyNotification();
 },
                       ),
                       SwitchListTile(
@@ -1466,13 +1466,7 @@ const Padding(
   await refreshLessonNotifications();
 },
                       ),
-                      const Text(
-                        'Not: Bildirim anahtarları şimdilik tercihleri kaydeder. Gerçek bildirim sistemi henüz eklenmemiştir.',
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
-                      ),
+                      
                     ],
                   ),
                 ),
@@ -1564,6 +1558,7 @@ const Padding(
                               setState(() {
                                 schoolType = value;
                               });
+                              saveData();
                             }
                           },
                         ),
