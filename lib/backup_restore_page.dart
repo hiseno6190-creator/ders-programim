@@ -259,17 +259,26 @@ if (bytes == null || bytes.isEmpty) {
         }
       }
       
-      ArchiveFile? manifestFile;
-      ArchiveFile? settingsFile;
+      
+      // Manifest ve ayar dosyaları arşivde tam birer kez bulunmalı.
+      final manifestFiles = archive.files
+          .where((file) => file.name == 'manifest.json')
+          .toList();
 
-      for (final file in archive.files) {
-        if (file.name == 'manifest.json') manifestFile = file;
-        if (file.name == 'settings.json') settingsFile = file;
+      final settingsFiles = archive.files
+          .where((file) => file.name == 'settings.json')
+          .toList();
+
+      if (manifestFiles.length != 1 ||
+          settingsFiles.length != 1) {
+        throw FormatException(
+          'Yedek dosyasında eksik veya tekrarlanan kayıt var.',
+        );
       }
 
-      if (manifestFile == null || settingsFile == null) {
-        throw FormatException('Yedek dosyası geçerli değil.');
-      }
+      final manifestFile = manifestFiles.single;
+      final settingsFile = settingsFiles.single;
+
 
       final manifest = jsonDecode(
         utf8.decode(manifestFile.content as List<int>),
@@ -394,6 +403,29 @@ if (bytes == null || bytes.isEmpty) {
         }
       }
 
+      // Bir dosya başka bir dosyanın üst klasörü olamaz.
+      final separator = Platform.pathSeparator;
+
+      for (final filePath in filePaths) {
+        final hasConflict = filePaths.any(
+          (otherPath) =>
+              otherPath != filePath &&
+              otherPath.startsWith('$filePath$separator'),
+        );
+
+        final conflictsWithDirectory = directoryPaths.any(
+          (directoryPath) =>
+              directoryPath == filePath ||
+              directoryPath.startsWith('$filePath$separator'),
+        );
+
+        if (hasConflict || conflictsWithDirectory) {
+          throw FormatException(
+            'Yedekte çakışan dosya ve klasör yolları var.',
+          );
+        }
+      }
+      
 
       final confirm = await showDialog<bool>(
         context: context,
