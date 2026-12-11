@@ -364,7 +364,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         await stage.rename(root.path);
         stageMoved = true;
 
-        await stage.rename(root.path);
+        
 
         await _restorePreferences(prefs, settings);
 
