@@ -363,13 +363,27 @@ if (bytes == null || bytes.isEmpty) {
         '${documents.path}/personal_files_restore_old',
       );
 
-      if (await stage.exists()) await stage.delete(recursive: true);
-      if (await old.exists()) await old.delete(recursive: true);
+      
+      // Önceki işlemden kalan geçici klasörü temizle.
+      if (await stage.exists()) {
+        await stage.delete(recursive: true);
+      }
+
+      // Eski kurtarma kopyasının üzerine yazma.
+      if (await old.exists()) {
+        throw StateError(
+          'Önceki geri yüklemeden kalan kurtarma klasörü bulundu. '
+          'Veri güvenliği için işlem durduruldu.',
+        );
+      }
 
       await stage.create(recursive: true);
+
       bool oldMoved = false;
       bool stageMoved = false;
+
       try {
+        // Klasörleri geçici alana oluştur.
         for (final directoryPath in directories) {
           final safe = _safeRelativePath(directoryPath);
           if (safe == null) {
@@ -381,6 +395,7 @@ if (bytes == null || bytes.isEmpty) {
           ).create(recursive: true);
         }
 
+        // Dosyaları geçici alana çıkar.
         for (final file in archive.files) {
           if (!file.isFile ||
               !file.name.startsWith('personal_files/')) {
@@ -407,42 +422,50 @@ if (bytes == null || bytes.isEmpty) {
           );
         }
 
-                if (await root.exists()) {
+        // Mevcut dosyaları kurtarma klasörüne taşı.
+        if (await root.exists()) {
           await root.rename(old.path);
           oldMoved = true;
         }
 
+        // Yeni dosyaları asıl klasöre taşı.
         await stage.rename(root.path);
         stageMoved = true;
 
-        
-
+        // Ayarları geri yükle.
         await _restorePreferences(prefs, settings);
 
-        if (await old.exists()) {
-          await old.delete(recursive: true);
-        }
-      } catch (_) {
-                for (final key in preferenceKeys) {
-          await prefs.remove(key);
-        }
+      } catch (error) {
+        // Önce dosya sistemini eski hâline döndür.
+        try {
+          if (stageMoved && await root.exists()) {
+            await root.delete(recursive: true);
+          }
 
-        await _restorePreferences(prefs, oldSettings);
+          if (oldMoved && await old.exists()) {
+            await old.rename(root.path);
+          }
+        } finally {
+          // Eski ayarları geri yüklemeyi dene.
+          await _restorePreferences(prefs, oldSettings);
 
-        if (stageMoved && await root.exists()) {
-          await root.delete(recursive: true);
-        }
-
-        if (oldMoved && await old.exists()) {
-          await old.rename(root.path);
-        }
-
-        if (await stage.exists()) {
-          await stage.delete(recursive: true);
+          if (await stage.exists()) {
+            await stage.delete(recursive: true);
+          }
         }
 
         rethrow;
       }
+
+      // Başarılı işlemden sonra eski kopyayı temizle.
+      if (await old.exists()) {
+        try {
+          await old.delete(recursive: true);
+        } catch (_) {
+          // Silinemezse kurtarma kopyası korunur.
+        }
+      }
+
 
       if (!mounted) return;
 
