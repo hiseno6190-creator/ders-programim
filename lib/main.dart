@@ -986,6 +986,26 @@ onChanged: (v) {
     showPersonalFiles = false;
   });
 },
+   
+        indicatorColor: const Color(0xFFE3F2FD),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF1976D2)
+                : Colors.grey,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF1976D2)
+                : Colors.grey,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.bold
+                : FontWeight.normal,
+          ),
+        ),
+        
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
