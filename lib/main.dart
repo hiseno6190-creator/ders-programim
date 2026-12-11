@@ -1464,6 +1464,7 @@ const Padding(
   });
   await saveData();
   await refreshLessonNotifications();
+  await refreshDailyNotification();
 },
                       ),
                       
