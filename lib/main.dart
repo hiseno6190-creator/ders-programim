@@ -988,13 +988,7 @@ onChanged: (v) {
 },
    
         indicatorColor: const Color(0xFFE3F2FD),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-          (states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? const Color(0xFF1976D2)
-                : Colors.grey,
-          ),
-        ),
+        
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle?>(
           (states) => TextStyle(
             color: states.contains(WidgetState.selected)
@@ -1007,22 +1001,31 @@ onChanged: (v) {
         ),
         
         destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Ana sayfa',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Ayarlar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_open_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Kişisel alan',
-          ),
-        ],
+  NavigationDestination(
+    icon: Icon(Icons.home_outlined, color: Colors.grey),
+    selectedIcon: Icon(
+      Icons.home,
+      color: Color(0xFF1976D2),
+    ),
+    label: 'Ana sayfa',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.settings_outlined, color: Colors.grey),
+    selectedIcon: Icon(
+      Icons.settings,
+      color: Color(0xFF1976D2),
+    ),
+    label: 'Ayarlar',
+  ),
+  NavigationDestination(
+    icon: Icon(Icons.folder_open_outlined, color: Colors.grey),
+    selectedIcon: Icon(
+      Icons.folder,
+      color: Color(0xFF1976D2),
+    ),
+    label: 'Kişisel alan',
+  ),
+],
       ),
     );
   }
