@@ -255,17 +255,68 @@ if (bytes == null || bytes.isEmpty) {
         );
       }
 
-      if (settings['schedule'] is! String ||
-          settings['periods'] is! List ||
-          !(settings['periods'] as List)
-              .every((item) => item is String)) {
-        throw FormatException('Yedek içindeki program verileri hatalı.');
+      
+      // Yedek içindeki ayarların türlerini doğrula.
+      const stringKeys = [
+        'schoolName',
+        'teacherName',
+        'schoolLevel',
+        'schoolType',
+        'grade',
+        'section',
+        'personalNotes',
+      ];
+
+      const boolKeys = [
+        'preLessonNotification',
+        'dailyNotification',
+        'vibration',
+      ];
+
+      for (final key in stringKeys) {
+        final value = settings[key];
+        if (value != null && value is! String) {
+          throw FormatException('$key ayarı geçersiz.');
+        }
+      }
+
+      for (final key in boolKeys) {
+        final value = settings[key];
+        if (value != null && value is! bool) {
+          throw FormatException('$key ayarı geçersiz.');
+        }
+      }
+
+      // İlk kullanımda program henüz kaydedilmemiş olabilir.
+      if (settings['schedule'] == null) {
+        settings['schedule'] = '[]';
+      }
+
+      if (settings['schedule'] is! String) {
+        throw FormatException('Ders programı verisi geçersiz.');
       }
 
       final schedule = jsonDecode(settings['schedule'] as String);
-      if (schedule is! List) {
-        throw FormatException('Ders programı verisi geçersiz.');
+
+      if (schedule is! List ||
+          !schedule.every((item) => item is Map)) {
+        throw FormatException('Ders programı verisi hatalı.');
       }
+
+      // İlk kullanımda ders saatleri henüz kaydedilmemiş olabilir.
+      final savedPeriods = settings['periods'];
+
+      if (savedPeriods != null &&
+          (savedPeriods is! List ||
+              !savedPeriods.every((item) => item is String) ||
+              savedPeriods.length > 11)) {
+        throw FormatException('Ders saatleri verisi hatalı.');
+      }
+
+      if (savedPeriods == null || savedPeriods.isEmpty) {
+        settings.remove('periods');
+      }
+
 
       final directories = manifest['directories'];
       if (directories is! List ||
