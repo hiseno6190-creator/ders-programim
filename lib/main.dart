@@ -259,7 +259,14 @@ List<String> get lessons {
         }
       },
     );
-
+dailyNotificationTimer = Timer.periodic(
+  const Duration(seconds: 30),
+  (timer) {
+    if (mounted && !loading && dailyNotification) {
+      ensureDailyNotification();
+    }
+  },
+);
     loadData();
   }
 
@@ -267,6 +274,7 @@ List<String> get lessons {
   void dispose() {
     schoolController.dispose();
     clockTimer?.cancel();
+    dailyNotificationTimer?.cancel();
     teacherController.dispose();
     super.dispose();
   }
@@ -356,7 +364,6 @@ if (savedNotes != null) {
     await prefs.setBool('preLessonNotification', preLessonNotification);
     await prefs.setBool('dailyNotification', dailyNotification);
     await prefs.setBool('vibration', vibration);
-    await refreshDailyNotification();
   }
 
   Future<void> savePersonalNotes() async {
@@ -383,13 +390,24 @@ if (savedNotes != null) {
     return;
   }
 
+  await DailyNotificationService.refresh(
+    schedule: schedule.map((e) => e.toJson()).toList(),
+    periods: periods,
+    days: days,
+    vibration: vibration,
+  );
+}
+
+Future<void> ensureDailyNotification() async {
+  if (!dailyNotification || loading) return;
+
   await DailyNotificationService.start(
     schedule: schedule.map((e) => e.toJson()).toList(),
     periods: periods,
     days: days,
     vibration: vibration,
   );
-  }
+}
   String? validatePeriodTime(
   int index,
   int startMinutes,
