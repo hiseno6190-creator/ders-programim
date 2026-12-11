@@ -391,7 +391,6 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         }
 
         rethrow;
-        rethrow;
       }
 
       if (!mounted) return;
