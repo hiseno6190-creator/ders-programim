@@ -313,7 +313,9 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
 
     final savedNotes = prefs.getString('personalNotes');
 
-if (savedNotes != null) {
+if (savedNotes != null) {      
+      bool oldMoved = false;
+      bool stageMoved = false;
   try {
     final List decodedNotes = jsonDecode(savedNotes);
     personalNotes = decodedNotes.map((item) {
@@ -1352,7 +1354,39 @@ const Padding(
           ),
         ),
         const SizedBox(height: 12),
-        
+                Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.blue, width: 2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: ListTile(
+            leading: const Icon(
+              Icons.backup_rounded,
+              color: Colors.blue,
+            ),
+            title: const Text(
+              'Yedekleme ve Geri Yükleme',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text(
+              'Verilerinizi yedekleyin veya geri yükleyin.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => BackupRestorePage(
+                    onRestored: () async {
+                      await loadData();
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
                 Card(
           child: Column(
             children: [
