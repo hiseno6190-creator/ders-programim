@@ -405,17 +405,25 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                 : null,
 
         actions: [
-          IconButton(
-            tooltip: 'Klasör oluştur',
-            icon: const Icon(Icons.create_new_folder_outlined),
-            onPressed: createFolder,
-          ),
-          IconButton(
-            tooltip: 'Dosya ekle',
-            icon: const Icon(Icons.upload_file),
-            onPressed: importFiles,
-          ),
-        ],
+  IconButton(
+    tooltip: 'Klasör oluştur',
+    icon: const Icon(
+      Icons.create_new_folder_rounded,
+      color: Colors.amber,
+      size: 29,
+    ),
+    onPressed: createFolder,
+  ),
+  IconButton(
+    tooltip: 'Dosya yükle',
+    icon: const Icon(
+      Icons.drive_folder_upload_rounded,
+      color: Colors.green,
+      size: 29,
+    ),
+    onPressed: importFiles,
+  ),
+],
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
