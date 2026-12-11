@@ -1,0 +1,553 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class BackupRestorePage extends StatefulWidget {
+  final Future<void> Function()? onRestored;
+
+  const BackupRestorePage({
+    super.key,
+    this.onRestored,
+  });
+
+  @override
+  State<BackupRestorePage> createState() => _BackupRestorePageState();
+}
+
+class _BackupRestorePageState extends State<BackupRestorePage> {
+  bool working = false;
+
+  static const List<String> preferenceKeys = [
+    'schedule',
+    'periods',
+    'schoolName',
+    'teacherName',
+    'schoolLevel',
+    'schoolType',
+    'grade',
+    'section',
+    'preLessonNotification',
+    'dailyNotification',
+    'vibration',
+    'personalNotes',
+  ];
+
+  Future<Map<String, dynamic>> _readSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final result = <String, dynamic>{};
+
+    for (final key in preferenceKeys) {
+      result[key] = prefs.get(key);
+    }
+
+    return result;
+  }
+
+  Future<void> createBackup() async {
+    if (working) return;
+
+    setState(() => working = true);
+
+    try {
+      final settings = await _readSettings();
+      final documents = await getApplicationDocumentsDirectory();
+      final root = Directory('${documents.path}/personal_files');
+
+      final archive = Archive();
+      final directories = <String>[];
+
+      void addDirectory(Directory directory) {
+        for (final entity in directory.listSync(followLinks: false)) {
+          if (entity is Directory) {
+            final relative = entity.path
+                .substring(root.path.length)
+                .replaceAll('\\', '/')
+                .replaceFirst(RegExp(r'^/'), '');
+
+            directories.add(relative);
+            addDirectory(entity);
+          } else if (entity is File) {
+            final relative = entity.path
+                .substring(root.path.length)
+                .replaceAll('\\', '/')
+                .replaceFirst(RegExp(r'^/'), '');
+
+            final bytes = entity.readAsBytesSync();
+            archive.addFile(
+              ArchiveFile(
+                'personal_files/$relative',
+                bytes.length,
+                bytes,
+              ),
+            );
+          }
+        }
+      }
+
+      if (await root.exists()) {
+        addDirectory(root);
+      }
+
+      final manifest = {
+        'format': 'ders_programim_backup',
+        'version': 1,
+        'createdAt': DateTime.now().toIso8601String(),
+        'directories': directories,
+      };
+
+      final manifestBytes = utf8.encode(jsonEncode(manifest));
+      final settingsBytes = utf8.encode(jsonEncode(settings));
+
+      archive.addFile(
+        ArchiveFile(
+          'manifest.json',
+          manifestBytes.length,
+          manifestBytes,
+        ),
+      );
+
+      archive.addFile(
+        ArchiveFile(
+          'settings.json',
+          settingsBytes.length,
+          settingsBytes,
+        ),
+      );
+
+      final bytes = ZipEncoder().encode(archive);
+      if (bytes.isEmpty) {
+        throw Exception('Yedek dosyası oluşturulamadı.');
+      }
+
+      final temp = await getTemporaryDirectory();
+      final date = DateTime.now();
+      final stamp =
+          '${date.year}${date.month.toString().padLeft(2, '0')}'
+          '${date.day.toString().padLeft(2, '0')}_'
+          '${date.hour.toString().padLeft(2, '0')}'
+          '${date.minute.toString().padLeft(2, '0')}';
+
+      final backupFile = File(
+        '${temp.path}/Ders_Programim_$stamp.dpbackup',
+      );
+
+      await backupFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(backupFile.path)],
+          subject: 'Ders Programım yedek dosyası',
+          text: 'Ders Programım uygulamasının yedek dosyası.',
+        ),
+      );
+    } catch (e) {
+      _message('Yedekleme başarısız: $e');
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
+  String? _safeRelativePath(String value) {
+    final normalized = value.replaceAll('\\', '/');
+
+    if (normalized.isEmpty ||
+        normalized.startsWith('/') ||
+        normalized.contains(':')) {
+      return null;
+    }
+
+    final parts = normalized.split('/');
+    if (parts.any((part) =>
+        part.isEmpty || part == '.' || part == '..')) {
+      return null;
+    }
+
+    return parts.join(Platform.pathSeparator);
+  }
+
+  Future<void> _setPreference(
+    SharedPreferences prefs,
+    String key,
+    dynamic value,
+  ) async {
+    if (value == null) {
+      await prefs.remove(key);
+    } else if (value is bool) {
+      await prefs.setBool(key, value);
+    } else if (value is int) {
+      await prefs.setInt(key, value);
+    } else if (value is double) {
+      await prefs.setDouble(key, value);
+    } else if (value is String) {
+      await prefs.setString(key, value);
+    } else if (value is List &&
+        value.every((item) => item is String)) {
+      await prefs.setStringList(key, List<String>.from(value));
+    } else {
+      throw FormatException('Geçersiz ayar verisi: $key');
+    }
+  }
+
+  Future<void> _restorePreferences(
+    SharedPreferences prefs,
+    Map<String, dynamic> values,
+  ) async {
+    for (final key in preferenceKeys) {
+      await prefs.remove(key);
+    }
+
+    for (final key in preferenceKeys) {
+      if (values.containsKey(key)) {
+        await _setPreference(prefs, key, values[key]);
+      }
+    }
+  }
+
+  Future<void> restoreBackup() async {
+    if (working) return;
+
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['dpbackup'],
+        withData: true,
+      );
+
+      if (result == null || result.files.single.bytes == null) {
+        return;
+      }
+
+      final archive = ZipDecoder().decodeBytes(
+        result.files.single.bytes!,
+      );
+
+      ArchiveFile? manifestFile;
+      ArchiveFile? settingsFile;
+
+      for (final file in archive.files) {
+        if (file.name == 'manifest.json') manifestFile = file;
+        if (file.name == 'settings.json') settingsFile = file;
+      }
+
+      if (manifestFile == null || settingsFile == null) {
+        throw FormatException('Yedek dosyası geçerli değil.');
+      }
+
+      final manifest = jsonDecode(
+        utf8.decode(manifestFile.content as List<int>),
+      ) as Map<String, dynamic>;
+
+      final settings = jsonDecode(
+        utf8.decode(settingsFile.content as List<int>),
+      ) as Map<String, dynamic>;
+
+      if (manifest['format'] != 'ders_programim_backup' ||
+          manifest['version'] != 1) {
+        throw FormatException(
+          'Bu yedek dosyasının biçimi veya sürümü desteklenmiyor.',
+        );
+      }
+
+      if (settings['schedule'] is! String ||
+          settings['periods'] is! List ||
+          !(settings['periods'] as List)
+              .every((item) => item is String)) {
+        throw FormatException('Yedek içindeki program verileri hatalı.');
+      }
+
+      final schedule = jsonDecode(settings['schedule'] as String);
+      if (schedule is! List) {
+        throw FormatException('Ders programı verisi geçersiz.');
+      }
+
+      final directories = manifest['directories'];
+      if (directories is! List ||
+          !directories.every((item) => item is String)) {
+        throw FormatException('Klasör listesi geçersiz.');
+      }
+
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Yedek geri yüklensin mi?'),
+          content: const Text(
+            'Mevcut ders programı, ayarlar, notlar ve Dosyalarım '
+            'içeriği yedekteki bilgilerle değiştirilecek. '
+            'Devam etmeden önce mevcut verilerinizin yedeğini '
+            'almanız önerilir.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Geri Yükle'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm != true || !mounted) return;
+
+      setState(() => working = true);
+
+      final prefs = await SharedPreferences.getInstance();
+      final oldSettings = await _readSettings();
+      final documents = await getApplicationDocumentsDirectory();
+
+      final root = Directory('${documents.path}/personal_files');
+      final stage = Directory(
+        '${documents.path}/personal_files_restore_stage',
+      );
+      final old = Directory(
+        '${documents.path}/personal_files_restore_old',
+      );
+
+      if (await stage.exists()) await stage.delete(recursive: true);
+      if (await old.exists()) await old.delete(recursive: true);
+
+      await stage.create(recursive: true);
+
+      try {
+        for (final directoryPath in directories) {
+          final safe = _safeRelativePath(directoryPath);
+          if (safe == null) {
+            throw FormatException('Güvensiz klasör yolu.');
+          }
+
+          await Directory(
+            '${stage.path}${Platform.pathSeparator}$safe',
+          ).create(recursive: true);
+        }
+
+        for (final file in archive.files) {
+          if (!file.isFile ||
+              !file.name.startsWith('personal_files/')) {
+            continue;
+          }
+
+          final relative = file.name.substring(
+            'personal_files/'.length,
+          );
+
+          final safe = _safeRelativePath(relative);
+          if (safe == null) {
+            throw FormatException('Güvensiz dosya yolu.');
+          }
+
+          final output = File(
+            '${stage.path}${Platform.pathSeparator}$safe',
+          );
+
+          await output.parent.create(recursive: true);
+          await output.writeAsBytes(
+            file.content as List<int>,
+            flush: true,
+          );
+        }
+
+        if (await root.exists()) {
+          await root.rename(old.path);
+        }
+
+        await stage.rename(root.path);
+
+        await _restorePreferences(prefs, settings);
+
+        if (await old.exists()) {
+          await old.delete(recursive: true);
+        }
+      } catch (_) {
+        for (final key in preferenceKeys) {
+          await prefs.remove(key);
+        }
+
+        await _restorePreferences(prefs, oldSettings);
+
+        if (await root.exists()) {
+          await root.delete(recursive: true);
+        }
+
+        if (await old.exists()) {
+          await old.rename(root.path);
+        }
+
+        if (await stage.exists()) {
+          await stage.delete(recursive: true);
+        }
+
+        rethrow;
+      }
+
+      if (!mounted) return;
+
+      await widget.onRestored?.call();
+
+      if (mounted) {
+        _message('Yedek başarıyla geri yüklendi.');
+      }
+    } catch (e) {
+      _message('Geri yükleme başarısız: $e');
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
+  void _message(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Yedekleme ve Geri Yükleme'),
+        backgroundColor: const Color(0xFF1976D2),
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3F2FD),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFF1976D2),
+                width: 2,
+              ),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.shield_outlined,
+                  color: Color(0xFF1976D2),
+                  size: 34,
+                ),
+                SizedBox(height: 10),
+                Text(
+                  'Verilerinizi güvenle saklayın',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'Yedek dosyası ders programınızı, ders saatlerinizi, '
+                  'okul ve öğretmen bilgilerinizi, bildirim tercihlerinizi, '
+                  'notlarınızı ve Dosyalarım bölümündeki dosya ve '
+                  'klasörlerinizi içerir.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.backup_rounded,
+                    color: Colors.blue,
+                    size: 42,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Yedek oluştur',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Verilerinizi tek bir .dpbackup dosyasında '
+                    'toplayıp paylaşabilirsiniz.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: working ? null : createBackup,
+                      icon: const Icon(Icons.save_alt),
+                      label: const Text('Şimdi Yedek Oluştur'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.settings_backup_restore_rounded,
+                    color: Colors.green,
+                    size: 42,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Yedeği geri yükle',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Daha önce oluşturduğunuz .dpbackup dosyasını '
+                    'seçerek verilerinizi geri yükleyebilirsiniz.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: working ? null : restoreBackup,
+                      icon: const Icon(Icons.restore),
+                      label: const Text('Yedek Dosyasını Seç'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (working) ...[
+            const SizedBox(height: 20),
+            const Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 8),
+            const Center(child: Text('İşlem devam ediyor...')),
+          ],
+          const SizedBox(height: 16),
+          const Text(
+            'Önemli: Yedek dosyanızı telefon dışında güvenli bir '
+            'yerde de saklayın. Geri yükleme, mevcut uygulama '
+            'verilerinizin yerine yedekteki verileri koyar.',
+            style: TextStyle(color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+}
