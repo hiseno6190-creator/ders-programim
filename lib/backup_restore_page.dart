@@ -122,9 +122,9 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       );
 
       final bytes = ZipEncoder().encode(archive);
-      if (bytes.isEmpty) {
-        throw Exception('Yedek dosyası oluşturulamadı.');
-      }
+if (bytes == null || bytes.isEmpty) {
+  throw Exception('Yedek dosyası oluşturulamadı.');
+}
 
       final temp = await getTemporaryDirectory();
       final date = DateTime.now();
