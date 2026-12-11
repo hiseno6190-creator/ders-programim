@@ -224,10 +224,41 @@ if (bytes == null || bytes.isEmpty) {
         return;
       }
 
+      // Aşırı büyük yedek dosyalarının işlenmesini engelle.
+      const maxBackupSize = 100 * 1024 * 1024; // 100 MB
+
+      if (result.files.single.size > maxBackupSize) {
+        throw FormatException(
+          'Yedek dosyası 100 MB sınırını aşıyor.',
+        );
+      }
+      
       final archive = ZipDecoder().decodeBytes(
         result.files.single.bytes!,
       );
 
+      // Arşivdeki dosya sayısını ve toplam açılmış boyutu sınırla.
+      const maxArchiveFiles = 2000;
+      const maxUncompressedSize = 500 * 1024 * 1024; // 500 MB
+
+      if (archive.files.length > maxArchiveFiles) {
+        throw FormatException(
+          'Yedekte izin verilenden fazla dosya bulunuyor.',
+        );
+      }
+
+      var totalUncompressedSize = 0;
+
+      for (final file in archive.files) {
+        totalUncompressedSize += file.size;
+
+        if (totalUncompressedSize > maxUncompressedSize) {
+          throw FormatException(
+            'Yedeğin açılmış toplam boyutu 500 MB sınırını aşıyor.',
+          );
+        }
+      }
+      
       ArchiveFile? manifestFile;
       ArchiveFile? settingsFile;
 
@@ -318,11 +349,51 @@ if (bytes == null || bytes.isEmpty) {
       }
 
 
+      
       final directories = manifest['directories'];
+
       if (directories is! List ||
           !directories.every((item) => item is String)) {
         throw FormatException('Klasör listesi geçersiz.');
       }
+
+      // Klasör yollarında tekrar veya güvenlik riski bulunmasın.
+      final directoryPaths = <String>{};
+
+      for (final directoryPath in directories) {
+        final safe = _safeRelativePath(directoryPath);
+
+        if (safe == null || !directoryPaths.add(safe)) {
+          throw FormatException(
+            'Yedekte geçersiz veya tekrarlanan klasör yolu var.',
+          );
+        }
+      }
+
+      // Dosya yollarında tekrar veya güvenlik riski bulunmasın.
+      final filePaths = <String>{};
+
+      for (final file in archive.files) {
+        if (!file.isFile ||
+            !file.name.startsWith('personal_files/')) {
+          continue;
+        }
+
+        final relative = file.name.substring(
+          'personal_files/'.length,
+        );
+
+        final safe = _safeRelativePath(relative);
+
+        if (safe == null ||
+            !filePaths.add(safe) ||
+            directoryPaths.contains(safe)) {
+          throw FormatException(
+            'Yedekte geçersiz veya tekrarlanan dosya yolu var.',
+          );
+        }
+      }
+
 
       final confirm = await showDialog<bool>(
         context: context,
