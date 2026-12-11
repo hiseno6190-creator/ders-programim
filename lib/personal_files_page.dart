@@ -331,6 +331,76 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     );
   }
 
+  Future<void> renameFile(File file) async {
+    final oldName = file.uri.pathSegments.last;
+    final dotIndex = oldName.lastIndexOf('.');
+    final hasExtension = dotIndex > 0;
+
+    final extension =
+        hasExtension ? oldName.substring(dotIndex) : '';
+    final currentName =
+        hasExtension ? oldName.substring(0, dotIndex) : oldName;
+
+    final controller = TextEditingController(text: currentName);
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Dosya adını değiştir'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Yeni dosya adı',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, controller.text.trim());
+            },
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (newName == null || newName.isEmpty) return;
+
+    if (newName.contains('/') || newName.contains('\\')) {
+      showMessage('Dosya adında / veya \\ kullanılamaz.');
+      return;
+    }
+
+    final newPath =
+        '${file.parent.path}${Platform.pathSeparator}$newName$extension';
+
+    if (newPath == file.path) return;
+
+    if (await File(newPath).exists()) {
+      showMessage('Bu isimde bir dosya zaten var.');
+      return;
+    }
+
+    try {
+      await file.rename(newPath);
+      await refreshFiles();
+
+      if (!mounted) return;
+      showMessage('Dosya adı değiştirildi.');
+    } catch (e) {
+      if (!mounted) return;
+      showMessage('Dosya adı değiştirilemedi.');
+    }
+  }
+  
   Future<void> moveFile(File file) async {
     final folders = getAllFolders();
 
