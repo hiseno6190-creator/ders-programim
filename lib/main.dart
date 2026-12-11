@@ -314,8 +314,7 @@ if (savedPeriods != null && savedPeriods.isNotEmpty) {
     final savedNotes = prefs.getString('personalNotes');
 
 if (savedNotes != null) {      
-      bool oldMoved = false;
-      bool stageMoved = false;
+    
   try {
     final List decodedNotes = jsonDecode(savedNotes);
     personalNotes = decodedNotes.map((item) {
