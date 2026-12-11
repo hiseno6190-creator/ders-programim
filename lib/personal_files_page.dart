@@ -211,6 +211,93 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     await refreshFiles();
   }
 
+  
+  Future<void> renameFolder(Directory folder) async {
+    final oldName = folder.path.split(Platform.pathSeparator).last;
+    final controller = TextEditingController(text: oldName);
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Klasörü yeniden adlandır'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Yeni klasör adı',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text.trim(),
+            ),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (newName == null || newName.isEmpty) return;
+
+    if (newName.contains('/') || newName.contains('\\')) {
+      showMessage('Klasör adı geçersiz.');
+      return;
+    }
+
+    if (newName == oldName) return;
+
+    final newPath = '${folder.parent.path}/$newName';
+    final target = Directory(newPath);
+
+    if (await target.exists() || await File(newPath).exists()) {
+      showMessage('Bu isimde bir dosya veya klasör zaten var.');
+      return;
+    }
+
+    await folder.rename(newPath);
+    await refreshFiles();
+    showMessage('Klasör yeniden adlandırıldı.');
+  }
+
+  Future<void> deleteFolder(Directory folder) async {
+    final folderName = folder.path.split(Platform.pathSeparator).last;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Klasör silinsin mi?'),
+        content: Text(
+          '$folderName klasörü ve içindeki bütün dosyalar kalıcı olarak silinecek. Emin misiniz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    await folder.delete(recursive: true);
+    await refreshFiles();
+    showMessage('Klasör ve içeriği silindi.');
+  }
+  
   List<Directory> getAllFolders() {
     final folders = <Directory>[];
 
