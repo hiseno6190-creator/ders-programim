@@ -577,9 +577,44 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              trailing: const Icon(
-                                Icons.chevron_right,
-                              ),
+                              trailing: Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    PopupMenuButton<String>(
+      tooltip: 'Klasör işlemleri',
+      onSelected: (value) {
+        if (value == 'rename') {
+          renameFolder(entry);
+        } else if (value == 'delete') {
+          deleteFolder(entry);
+        }
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem(
+          value: 'rename',
+          child: Row(
+            children: [
+              Icon(Icons.edit_outlined),
+              SizedBox(width: 10),
+              Text('Yeniden adlandır'),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline, color: Colors.red),
+              SizedBox(width: 10),
+              Text('Sil'),
+            ],
+          ),
+        ),
+      ],
+    ),
+    const Icon(Icons.chevron_right),
+  ],
+),
                               onTap: () async {
                                 currentDirectory = entry;
                                 await refreshFiles();
