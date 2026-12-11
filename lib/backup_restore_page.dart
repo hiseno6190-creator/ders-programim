@@ -356,9 +356,13 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           );
         }
 
-        if (await root.exists()) {
+                if (await root.exists()) {
           await root.rename(old.path);
+          oldMoved = true;
         }
+
+        await stage.rename(root.path);
+        stageMoved = true;
 
         await stage.rename(root.path);
 
@@ -368,17 +372,17 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           await old.delete(recursive: true);
         }
       } catch (_) {
-        for (final key in preferenceKeys) {
+                for (final key in preferenceKeys) {
           await prefs.remove(key);
         }
 
         await _restorePreferences(prefs, oldSettings);
 
-        if (await root.exists()) {
+        if (stageMoved && await root.exists()) {
           await root.delete(recursive: true);
         }
 
-        if (await old.exists()) {
+        if (oldMoved && await old.exists()) {
           await old.rename(root.path);
         }
 
@@ -386,6 +390,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
           await stage.delete(recursive: true);
         }
 
+        rethrow;
         rethrow;
       }
 
