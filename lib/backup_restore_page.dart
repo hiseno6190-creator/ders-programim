@@ -316,7 +316,8 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       if (await old.exists()) await old.delete(recursive: true);
 
       await stage.create(recursive: true);
-
+      bool oldMoved = false;
+      bool stageMoved = false;
       try {
         for (final directoryPath in directories) {
           final safe = _safeRelativePath(directoryPath);
