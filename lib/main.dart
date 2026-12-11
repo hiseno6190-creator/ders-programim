@@ -106,7 +106,7 @@ class _MainPageState extends State<MainPage> {
   
   DateTime currentTime = DateTime.now();
 Timer? clockTimer;
-
+Timer? dailyNotificationTimer;
   String schoolName = '';
   String teacherName = '';
   String schoolLevel = 'Ortaokul';
