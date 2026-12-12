@@ -393,26 +393,36 @@ if (bytes == null || bytes.isEmpty) {
       // Dosya yollarında tekrar veya güvenlik riski bulunmasın.
       final filePaths = <String>{};
 
-      for (final file in archive.files) {
-        if (!file.isFile ||
-            !file.name.startsWith('personal_files/')) {
-          continue;
-        }
+      
+for (final file in archive.files) {
+  // Güvenlik nedeniyle sembolik bağlantıları kabul etme.
+  if (file.isSymbolicLink) {
+    throw FormatException(
+      'Yedekte güvenlik nedeniyle izin verilmeyen '
+      'sembolik bağlantı bulundu.',
+    );
+  }
 
-        final relative = file.name.substring(
-          'personal_files/'.length,
-        );
+  if (!file.isFile ||
+      !file.name.startsWith('personal_files/')) {
+    continue;
+  }
 
-        final safe = _safeRelativePath(relative);
+  final relative = file.name.substring(
+    'personal_files/'.length,
+  );
 
-        if (safe == null ||
-            !filePaths.add(safe) ||
-            directoryPaths.contains(safe)) {
-          throw FormatException(
-            'Yedekte geçersiz veya tekrarlanan dosya yolu var.',
-          );
-        }
-      }
+  final safe = _safeRelativePath(relative);
+
+  if (safe == null ||
+      !filePaths.add(safe) ||
+      directoryPaths.contains(safe)) {
+    throw FormatException(
+      'Yedekte geçersiz veya tekrarlanan dosya yolu var.',
+    );
+  }
+}
+
 
       // Bir dosya başka bir dosyanın üst klasörü olamaz.
       final separator = Platform.pathSeparator;
