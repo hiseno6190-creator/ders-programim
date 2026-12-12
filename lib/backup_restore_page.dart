@@ -530,10 +530,13 @@ if (bytes == null || bytes.isEmpty) {
           );
 
           await output.parent.create(recursive: true);
-          await output.writeAsBytes(
-            file.content as List<int>,
-            flush: true,
-          );
+          final outputStream = OutputFileStream(output.path);
+
+try {
+  file.writeContent(outputStream);
+} finally {
+  outputStream.close();
+}
         }
 
         // Mevcut dosyaları kurtarma klasörüne taşı.
