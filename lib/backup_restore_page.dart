@@ -590,9 +590,12 @@ if (bytes == null || bytes.isEmpty) {
       }
     } catch (e) {
       _message('Geri yükleme başarısız: $e');
-    } finally {
+        } finally {
+      archiveInput?.closeSync();
+
       if (mounted) setState(() => working = false);
     }
+      
   }
 
   void _message(String message) {
