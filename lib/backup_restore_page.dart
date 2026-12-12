@@ -394,6 +394,7 @@ if (bytes == null || bytes.isEmpty) {
       final filePaths = <String>{};
 
       
+
 for (final file in archive.files) {
   // Güvenlik nedeniyle sembolik bağlantıları kabul etme.
   if (file.isSymbolicLink) {
