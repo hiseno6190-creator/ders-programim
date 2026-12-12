@@ -259,18 +259,26 @@ if (bytes == null || bytes.isEmpty) {
       }
 
       var totalUncompressedSize = 0;
-
       
-  // Yalnızca uygulamanın oluşturduğu dosyalara izin ver.
-  if (file.name != 'manifest.json' &&
-      file.name != 'settings.json' &&
-      !file.name.startsWith('personal_files/')) {
-    throw FormatException(
-      'Yedekte tanınmayan bir dosya bulundu.',
-    );
-  }
-
       
+      for (final file in archive.files) {
+        totalUncompressedSize += file.size;
+
+        if (totalUncompressedSize > maxUncompressedSize) {
+          throw FormatException(
+            'Yedeğin açılmış toplam boyutu 1000 MB sınırını aşıyor.',
+          );
+        }
+
+        // Yalnızca uygulamanın oluşturduğu dosyalara izin ver.
+        if (file.name != 'manifest.json' &&
+            file.name != 'settings.json' &&
+            !file.name.startsWith('personal_files/')) {
+          throw FormatException(
+            'Yedekte tanınmayan bir dosya bulundu.',
+          );
+        }
+      }
       
       // Manifest ve ayar dosyaları arşivde tam birer kez bulunmalı.
       final manifestFiles = archive.files
