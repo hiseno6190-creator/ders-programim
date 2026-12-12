@@ -50,6 +50,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     return result;
   }
 
+  
   Future<void> createBackup() async {
     if (working) return;
 
@@ -60,71 +61,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
       final documents = await getApplicationDocumentsDirectory();
       final root = Directory('${documents.path}/personal_files');
 
-      final archive = Archive();
       final directories = <String>[];
-
-      void addDirectory(Directory directory) {
-        for (final entity in directory.listSync(followLinks: false)) {
-          if (entity is Directory) {
-            final relative = entity.path
-                .substring(root.path.length)
-                .replaceAll('\\', '/')
-                .replaceFirst(RegExp(r'^/'), '');
-
-            directories.add(relative);
-            addDirectory(entity);
-          } else if (entity is File) {
-            final relative = entity.path
-                .substring(root.path.length)
-                .replaceAll('\\', '/')
-                .replaceFirst(RegExp(r'^/'), '');
-
-            final bytes = entity.readAsBytesSync();
-            archive.addFile(
-              ArchiveFile(
-                'personal_files/$relative',
-                bytes.length,
-                bytes,
-              ),
-            );
-          }
-        }
-      }
-
-      if (await root.exists()) {
-        addDirectory(root);
-      }
-
-      final manifest = {
-        'format': 'ders_programim_backup',
-        'version': 1,
-        'createdAt': DateTime.now().toIso8601String(),
-        'directories': directories,
-      };
-
-      final manifestBytes = utf8.encode(jsonEncode(manifest));
-      final settingsBytes = utf8.encode(jsonEncode(settings));
-
-      archive.addFile(
-        ArchiveFile(
-          'manifest.json',
-          manifestBytes.length,
-          manifestBytes,
-        ),
-      );
-
-      archive.addFile(
-        ArchiveFile(
-          'settings.json',
-          settingsBytes.length,
-          settingsBytes,
-        ),
-      );
-
-      final bytes = ZipEncoder().encode(archive);
-if (bytes == null || bytes.isEmpty) {
-  throw Exception('Yedek dosyası oluşturulamadı.');
-}
 
       final temp = await getTemporaryDirectory();
       final date = DateTime.now();
@@ -138,7 +75,76 @@ if (bytes == null || bytes.isEmpty) {
         '${temp.path}/Ders_Programim_$stamp.dpbackup',
       );
 
-      await backupFile.writeAsBytes(bytes, flush: true);
+      final encoder = ZipFileEncoder();
+      var encoderCreated = false;
+
+      try {
+        encoder.create(backupFile.path);
+        encoderCreated = true;
+
+        // Dosyaları tek tek ZIP dosyasına aktar.
+        if (await root.exists()) {
+          await for (final entity
+              in root.list(recursive: true, followLinks: false)) {
+            if (entity is Directory) {
+              final relative = entity.path
+                  .substring(root.path.length)
+                  .replaceAll('\\', '/')
+                  .replaceFirst(RegExp(r'^/'), '');
+
+              directories.add(relative);
+            } else if (entity is File) {
+              final relative = entity.path
+                  .substring(root.path.length)
+                  .replaceAll('\\', '/')
+                  .replaceFirst(RegExp(r'^/'), '');
+
+              await encoder.addFile(
+                entity,
+                'personal_files/$relative',
+              );
+            }
+          }
+        }
+
+        final manifest = {
+          'format': 'ders_programim_backup',
+          'version': 1,
+          'createdAt': DateTime.now().toIso8601String(),
+          'directories': directories,
+        };
+
+        final manifestBytes = utf8.encode(jsonEncode(manifest));
+        final settingsBytes = utf8.encode(jsonEncode(settings));
+
+        encoder.addArchiveFile(
+          ArchiveFile(
+            'manifest.json',
+            manifestBytes.length,
+            manifestBytes,
+          ),
+        );
+
+        encoder.addArchiveFile(
+          ArchiveFile(
+            'settings.json',
+            settingsBytes.length,
+            settingsBytes,
+          ),
+        );
+
+        await encoder.close();
+        encoderCreated = false;
+      } finally {
+        if (encoderCreated) {
+          await encoder.close();
+        }
+      }
+
+      if (!await backupFile.exists() ||
+          await backupFile.length() == 0) {
+        throw Exception('Yedek dosyası oluşturulamadı.');
+      }
 
       await SharePlus.instance.share(
         ShareParams(
@@ -153,6 +159,7 @@ if (bytes == null || bytes.isEmpty) {
       if (mounted) setState(() => working = false);
     }
   }
+
 
   String? _safeRelativePath(String value) {
     final normalized = value.replaceAll('\\', '/');
