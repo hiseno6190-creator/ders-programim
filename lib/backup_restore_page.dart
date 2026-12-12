@@ -82,10 +82,18 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         encoder.create(backupFile.path);
         encoderCreated = true;
 
-        // Dosyaları tek tek ZIP dosyasına aktar.
+                // Dosyaları tek tek ZIP dosyasına aktar.
         if (await root.exists()) {
           await for (final entity
               in root.list(recursive: true, followLinks: false)) {
+
+            // Sembolik bağlantılara izin verilmez.
+            if (entity is Link) {
+              throw FormatException(
+                'Yedekleme sırasında sembolik bağlantı tespit edildi.',
+              );
+            }
+
             if (entity is Directory) {
               final relative = entity.path
                   .substring(root.path.length)
