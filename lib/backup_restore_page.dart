@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -210,8 +210,10 @@ if (bytes == null || bytes.isEmpty) {
     }
   }
 
-  Future<void> restoreBackup() async {
+    Future<void> restoreBackup() async {
     if (working) return;
+
+    InputFileStream? archiveInput;
 
     try {
       final result = await FilePicker.platform.pickFiles(
@@ -225,11 +227,11 @@ if (bytes == null || bytes.isEmpty) {
       }
 
       // Aşırı büyük yedek dosyalarının işlenmesini engelle.
-      const maxBackupSize = 100 * 1024 * 1024; // 100 MB
+      const maxBackupSize = 200 * 1024 * 1024; // 200 MB
 
       if (result.files.single.size > maxBackupSize) {
         throw FormatException(
-          'Yedek dosyası 100 MB sınırını aşıyor.',
+          'Yedek dosyası 200 MB sınırını aşıyor.',
         );
       }
       
@@ -239,7 +241,7 @@ if (bytes == null || bytes.isEmpty) {
 
       // Arşivdeki dosya sayısını ve toplam açılmış boyutu sınırla.
       const maxArchiveFiles = 2000;
-      const maxUncompressedSize = 500 * 1024 * 1024; // 500 MB
+      const maxUncompressedSize = 1000 * 1024 * 1024; // 1000 MB
 
       if (archive.files.length > maxArchiveFiles) {
         throw FormatException(
