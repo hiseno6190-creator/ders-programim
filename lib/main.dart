@@ -6,12 +6,12 @@ import 'dart:async';
 import 'notification_service.dart';
 import 'personal_files_page.dart';
 import 'daily_notification_service.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  await AndroidAlarmManager.initialize();
   DailyNotificationService.initialize();
-
   runApp(const DersProgramimApp());
 }
 
