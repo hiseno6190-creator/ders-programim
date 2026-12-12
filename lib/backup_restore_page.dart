@@ -265,7 +265,7 @@ if (bytes == null || bytes.isEmpty) {
 
         if (totalUncompressedSize > maxUncompressedSize) {
           throw FormatException(
-            'Yedeğin açılmış toplam boyutu 500 MB sınırını aşıyor.',
+            'Yedeğin açılmış toplam boyutu 1000 MB sınırını aşıyor.',
           );
         }
       }
