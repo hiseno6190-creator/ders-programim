@@ -260,15 +260,16 @@ if (bytes == null || bytes.isEmpty) {
 
       var totalUncompressedSize = 0;
 
-      for (final file in archive.files) {
-        totalUncompressedSize += file.size;
+      
+  // Yalnızca uygulamanın oluşturduğu dosyalara izin ver.
+  if (file.name != 'manifest.json' &&
+      file.name != 'settings.json' &&
+      !file.name.startsWith('personal_files/')) {
+    throw FormatException(
+      'Yedekte tanınmayan bir dosya bulundu.',
+    );
+  }
 
-        if (totalUncompressedSize > maxUncompressedSize) {
-          throw FormatException(
-            'Yedeğin açılmış toplam boyutu 1000 MB sınırını aşıyor.',
-          );
-        }
-      }
       
       
       // Manifest ve ayar dosyaları arşivde tam birer kez bulunmalı.
