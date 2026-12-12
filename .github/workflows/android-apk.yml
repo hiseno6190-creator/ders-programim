@@ -49,7 +49,7 @@ jobs:
           if "android.permission.RECEIVE_BOOT_COMPLETED" not in s:
               s = s.replace("<application", permissions + "\n    <application", 1)
 
-                     receivers = """
+          receivers = """
               <receiver
                   android:exported="false"
                   android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
