@@ -219,24 +219,33 @@ if (bytes == null || bytes.isEmpty) {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['dpbackup'],
-        withData: true,
+        withData: false,
       );
 
-      if (result == null || result.files.single.bytes == null) {
-        return;
-      }
+            if (result == null) return;
 
-      // Aşırı büyük yedek dosyalarının işlenmesini engelle.
-      const maxBackupSize = 200 * 1024 * 1024; // 200 MB
+      // Sıkıştırılmış yedek dosyasını sınırla.
+      const maxBackupSize = 200 * 1024 * 1024;
 
       if (result.files.single.size > maxBackupSize) {
         throw FormatException(
           'Yedek dosyası 200 MB sınırını aşıyor.',
         );
       }
-      
-      final archive = ZipDecoder().decodeBytes(
-        result.files.single.bytes!,
+
+      final selectedPath = result.files.single.path;
+
+      if (selectedPath == null) {
+        throw FormatException(
+          'Seçilen yedek dosyasına erişilemiyor.',
+        );
+      }
+
+      // ZIP içeriğini hemen belleğe çıkarmadan oku.
+      archiveInput = InputFileStream(selectedPath);
+
+      final archive = ZipDecoder().decodeBuffer(
+        archiveInput,
       );
 
       // Arşivdeki dosya sayısını ve toplam açılmış boyutu sınırla.
