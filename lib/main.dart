@@ -385,9 +385,11 @@ if (savedNotes != null) {
     vibration: vibration,
   );
   }
-  Future<void> refreshDailyNotification() async {
+  
+Future<void> refreshDailyNotification() async {
   if (!dailyNotification) {
     await DailyNotificationService.stop();
+    await DailyNotificationService.cancelAlarms();
     return;
   }
 
@@ -398,7 +400,7 @@ if (savedNotes != null) {
     vibration: vibration,
   );
 }
-
+  
 Future<void> ensureDailyNotification() async {
   if (!dailyNotification || loading) return;
 
