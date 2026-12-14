@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 
 class DailyNotificationService {
   static const int serviceId = 2000;
+  static const int alarmBaseId = 4100;
 
   static void initialize() {
     FlutterForegroundTask.init(
@@ -26,13 +29,43 @@ class DailyNotificationService {
     );
   }
 
-  
+  static Future<void> _saveData({
+    required List<Map<String, dynamic>> schedule,
+    required List<String> periods,
+    required List<String> days,
+    required bool vibration,
+  }) async {
+    await FlutterForegroundTask.saveData(
+      key: 'daily_schedule',
+      value: jsonEncode(schedule),
+    );
+    await FlutterForegroundTask.saveData(
+      key: 'daily_periods',
+      value: jsonEncode(periods),
+    );
+    await FlutterForegroundTask.saveData(
+      key: 'daily_days',
+      value: jsonEncode(days),
+    );
+    await FlutterForegroundTask.saveData(
+      key: 'daily_vibration',
+      value: vibration,
+    );
+  }
+
   static Future<void> start({
     required List<Map<String, dynamic>> schedule,
     required List<String> periods,
     required List<String> days,
     required bool vibration,
   }) async {
+    await _saveData(
+      schedule: schedule,
+      periods: periods,
+      days: days,
+      vibration: vibration,
+    );
+
     final now = DateTime.now();
     final today = _todayName(now);
 
@@ -41,12 +74,7 @@ class DailyNotificationService {
       return;
     }
 
-    final entries = _buildEntries(
-      schedule,
-      periods,
-      today,
-      now,
-    );
+    final entries = _buildEntries(schedule, periods, today, now);
 
     if (entries.isEmpty) {
       await stop();
@@ -67,30 +95,9 @@ class DailyNotificationService {
       return;
     }
 
-    // Servis zaten çalışıyorsa tekrar başlatma.
     if (await FlutterForegroundTask.isRunningService) {
       return;
     }
-
-    await FlutterForegroundTask.saveData(
-      key: 'daily_schedule',
-      value: jsonEncode(schedule),
-    );
-
-    await FlutterForegroundTask.saveData(
-      key: 'daily_periods',
-      value: jsonEncode(periods),
-    );
-
-    await FlutterForegroundTask.saveData(
-      key: 'daily_days',
-      value: jsonEncode(days),
-    );
-
-    await FlutterForegroundTask.saveData(
-      key: 'daily_vibration',
-      value: vibration,
-    );
 
     await FlutterForegroundTask.startService(
       serviceId: serviceId,
@@ -108,11 +115,126 @@ class DailyNotificationService {
   }) async {
     await stop();
 
+    await _saveData(
+      schedule: schedule,
+      periods: periods,
+      days: days,
+      vibration: vibration,
+    );
+
+    for (int i = 1; i <= 5; i++) {
+      await AndroidAlarmManager.cancel(alarmBaseId + i);
+    }
+
+    const weekdayNames = [
+      'Pazartesi',
+      'Salı',
+      'Çarşamba',
+      'Perşembe',
+      'Cuma',
+    ];
+
+    for (int i = 0; i < weekdayNames.length; i++) {
+      final day = weekdayNames[i];
+
+      if (!days.contains(day)) continue;
+
+      final entries = _buildEntries(
+        schedule,
+        periods,
+        day,
+        DateTime.now(),
+      );
+
+      if (entries.isEmpty) continue;
+
+      await _scheduleNextAlarm(
+        i + 1,
+        schedule,
+        periods,
+      );
+    }
+
     await start(
       schedule: schedule,
       periods: periods,
       days: days,
       vibration: vibration,
+    );
+  }
+
+  static Future<void> cancelAlarms() async {
+    for (int i = 1; i <= 5; i++) {
+      await AndroidAlarmManager.cancel(alarmBaseId + i);
+    }
+  }
+
+  static Future<void> _scheduleNextAlarm(
+    int weekday,
+    List<Map<String, dynamic>> schedule,
+    List<String> periods,
+  ) async {
+    const weekdayNames = [
+      'Pazartesi',
+      'Salı',
+      'Çarşamba',
+      'Perşembe',
+      'Cuma',
+    ];
+
+    final day = weekdayNames[weekday - 1];
+    final now = DateTime.now();
+
+    final entries = _buildEntries(
+      schedule,
+      periods,
+      day,
+      now,
+    );
+
+    if (entries.isEmpty) return;
+
+    final firstStart = entries.first['start'] as DateTime;
+    var alarmTime = firstStart.subtract(
+      const Duration(minutes: 30),
+    );
+
+    final daysUntil = (weekday - now.weekday + 7) % 7;
+
+    var targetDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).add(Duration(days: daysUntil));
+
+    alarmTime = DateTime(
+      targetDate.year,
+      targetDate.month,
+      targetDate.day,
+      alarmTime.hour,
+      alarmTime.minute,
+    );
+
+    if (!alarmTime.isAfter(now)) {
+      targetDate = targetDate.add(const Duration(days: 7));
+
+      alarmTime = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        firstStart.hour,
+        firstStart.minute,
+      ).subtract(const Duration(minutes: 30));
+    }
+
+    await AndroidAlarmManager.oneShotAt(
+      alarmTime,
+      alarmBaseId + weekday,
+      dailyLessonAlarmCallback,
+      allowWhileIdle: true,
+      exact: true,
+      wakeup: true,
+      rescheduleOnReboot: true,
     );
   }
 
@@ -154,6 +276,7 @@ class DailyNotificationService {
 
     for (final lesson in lessons) {
       final period = lesson['period'];
+
       if (period is! int || period < 1 || period > periods.length) {
         continue;
       }
@@ -204,6 +327,65 @@ class DailyNotificationService {
 
     return DateTime(date.year, date.month, date.day, hour, minute);
   }
+}
+
+@pragma('vm:entry-point')
+Future<void> dailyLessonAlarmCallback(int alarmId) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+
+  await AndroidAlarmManager.initialize();
+  DailyNotificationService.initialize();
+
+  final scheduleData =
+      await FlutterForegroundTask.getData(key: 'daily_schedule');
+  final periodsData =
+      await FlutterForegroundTask.getData(key: 'daily_periods');
+  final daysData =
+      await FlutterForegroundTask.getData(key: 'daily_days');
+  final vibrationData =
+      await FlutterForegroundTask.getData(key: 'daily_vibration');
+
+  if (scheduleData is! String ||
+      periodsData is! String ||
+      daysData is! String) {
+    return;
+  }
+
+  final schedule = List<Map<String, dynamic>>.from(
+    (jsonDecode(scheduleData) as List).map(
+      (item) => Map<String, dynamic>.from(item),
+    ),
+  );
+
+  final periods = List<String>.from(jsonDecode(periodsData));
+  final days = List<String>.from(jsonDecode(daysData));
+  final vibration = vibrationData == true;
+
+  final weekday = alarmId - DailyNotificationService.alarmBaseId;
+
+  if (weekday >= 1 && weekday <= 5 && days.contains(
+    const [
+      'Pazartesi',
+      'Salı',
+      'Çarşamba',
+      'Perşembe',
+      'Cuma',
+    ][weekday - 1],
+  )) {
+    await DailyNotificationService._scheduleNextAlarm(
+      weekday,
+      schedule,
+      periods,
+    );
+  }
+
+  await DailyNotificationService.start(
+    schedule: schedule,
+    periods: periods,
+    days: days,
+    vibration: vibration,
+  );
 }
 
 @pragma('vm:entry-point')
@@ -346,12 +528,12 @@ class DailyLessonTaskHandler extends TaskHandler {
   }
 
   String _formatDuration(Duration duration) {
-  final totalSeconds = duration.inSeconds;
-  final minutes = totalSeconds ~/ 60;
-  final seconds = totalSeconds % 60;
+    final totalSeconds = duration.inSeconds;
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
 
-  return '$minutes dakika '
-      '${seconds.toString().padLeft(2, '0')} saniye';
+    return '$minutes dakika '
+        '${seconds.toString().padLeft(2, '0')} saniye';
   }
 
   @override
