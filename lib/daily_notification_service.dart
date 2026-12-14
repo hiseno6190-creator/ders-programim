@@ -335,7 +335,6 @@ Future<void> dailyLessonAlarmCallback(int alarmId) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
 
-  await AndroidAlarmManager.initialize();
   DailyNotificationService.initialize();
 
   final scheduleData =
