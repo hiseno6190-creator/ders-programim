@@ -61,18 +61,21 @@ class NotificationService {
 
   static NotificationDetails _details(bool vibration) {
     return NotificationDetails(
-      android: AndroidNotificationDetails(
-        'ders_programi_bildirimleri',
-        'Ders Programı Bildirimleri',
-        channelDescription: 'Ders ve teneffüs hatırlatmaları',
-        importance: Importance.max,
-        priority: Priority.high,
-        timeoutAfter: 5 * 60 * 1000,
-        enableVibration: vibration,
-        vibrationPattern: vibration
-            ? Int64List.fromList([0, 500, 200, 500])
-            : null,
-      ),
+      
+android: AndroidNotificationDetails(
+  'ders_programi_bildirimleri',
+  'Ders Programı Bildirimleri',
+  channelDescription: 'Ders ve teneffüs hatırlatmaları',
+  icon: 'ic_hy_book_notification',
+  importance: Importance.max,
+  priority: Priority.high,
+  timeoutAfter: 5 * 60 * 1000,
+  enableVibration: vibration,
+  vibrationPattern: vibration
+      ? Int64List.fromList([0, 500, 200, 500])
+      : null,
+),
+
     );
   }
 
