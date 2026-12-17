@@ -514,7 +514,7 @@ class DailyLessonTaskHandler extends TaskHandler {
           FlutterForegroundTask.updateService(
             notificationTitle: 'Teneffüs',
             notificationText:
-                'Sonraki ders ${entry['lesson']} •  ${_formatDuration(remaining)} kaldı.',
+                'Sonraki ders ${entry['lesson']} • ${_formatDuration(remaining)} kaldı.',
           );
           return;
         }
