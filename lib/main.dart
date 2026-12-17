@@ -1502,6 +1502,15 @@ const Padding(
   await refreshDailyNotification();
 },
                       ),
+                  
+OutlinedButton.icon(
+  onPressed: () async {
+    await NotificationService.showHyIconTestNotification();
+  },
+  icon: const Icon(Icons.notifications_active),
+  label: const Text('HY bildirim simgesini test et'),
+),
+                      
                       
                     ],
                   ),
