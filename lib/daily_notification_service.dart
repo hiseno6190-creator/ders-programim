@@ -100,10 +100,13 @@ class DailyNotificationService {
       return;
     }
 
-    await FlutterForegroundTask.startService(
+        await FlutterForegroundTask.startService(
       serviceId: serviceId,
       notificationTitle: 'Ders Programım',
       notificationText: 'Günlük ders durumunuz hazırlanıyor.',
+      notificationIcon: const NotificationIcon(
+        metaDataName: 'com.dersprogramim.service.HY_ICON',
+      ),
       callback: dailyNotificationCallback,
     );
   }
