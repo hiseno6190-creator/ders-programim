@@ -61,6 +61,25 @@ class NotificationService {
 
   static NotificationDetails _details(bool vibration) {
     
+  
+    return NotificationDetails(
+      
+android: AndroidNotificationDetails(
+  'ders_programi_bildirimleri',
+  'Ders Programı Bildirimleri',
+  channelDescription: 'Ders ve teneffüs hatırlatmaları',
+  
+  importance: Importance.max,
+  priority: Priority.high,
+  timeoutAfter: 5 * 60 * 1000,
+  enableVibration: vibration,
+  vibrationPattern: vibration
+      ? Int64List.fromList([0, 500, 200, 500])
+      : null,
+),
+
+    );
+  }
   static Future<void> showHyIconTestNotification() async {
     await initialize();
 
@@ -85,24 +104,6 @@ class NotificationService {
     );
   }
 
-    return NotificationDetails(
-      
-android: AndroidNotificationDetails(
-  'ders_programi_bildirimleri',
-  'Ders Programı Bildirimleri',
-  channelDescription: 'Ders ve teneffüs hatırlatmaları',
-  
-  importance: Importance.max,
-  priority: Priority.high,
-  timeoutAfter: 5 * 60 * 1000,
-  enableVibration: vibration,
-  vibrationPattern: vibration
-      ? Int64List.fromList([0, 500, 200, 500])
-      : null,
-),
-
-    );
-  }
 
   static Future<void> scheduleNotifications({
     required List<Map<String, dynamic>> schedule,
