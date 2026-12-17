@@ -62,6 +62,10 @@
         </receiver>
 
         <meta-data
+            android:name="com.dersprogramim.service.HY_ICON"
+            android:resource="@drawable/ic_hy_book_notification" />
+        
+        <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
 
