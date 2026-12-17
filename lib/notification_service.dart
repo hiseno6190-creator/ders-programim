@@ -20,8 +20,8 @@ class NotificationService {
     tz.setLocalLocation(tz.getLocation(timezone.identifier));
 
     const settings = InitializationSettings(
-  android: AndroidInitializationSettings('ic_hy_book_notification'),
-);
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    );
 
     await _plugin.initialize(settings: settings);
 
@@ -65,7 +65,6 @@ class NotificationService {
         'ders_programi_bildirimleri',
         'Ders Programı Bildirimleri',
         channelDescription: 'Ders ve teneffüs hatırlatmaları',
-        icon: 'ic_hy_book_notification',
         importance: Importance.max,
         priority: Priority.high,
         timeoutAfter: 5 * 60 * 1000,
