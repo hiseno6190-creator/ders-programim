@@ -60,6 +60,31 @@ class NotificationService {
   }
 
   static NotificationDetails _details(bool vibration) {
+    
+  static Future<void> showHyIconTestNotification() async {
+    await initialize();
+
+    const androidDetails = AndroidNotificationDetails(
+      'hy_icon_test',
+      'HY Simge Testi',
+      channelDescription: 'HY bildirim simgesi denemesi',
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: 'ic_hy_book_notification',
+      timeoutAfter: 5 * 60 * 1000,
+      enableVibration: false,
+    );
+
+    await _plugin.show(
+      id: 99999,
+      title: 'HY simge testi',
+      body: 'Kitap simgesi doğru görüntüleniyor.',
+      notificationDetails: const NotificationDetails(
+        android: androidDetails,
+      ),
+    );
+  }
+
     return NotificationDetails(
       
 android: AndroidNotificationDetails(
