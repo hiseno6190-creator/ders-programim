@@ -496,9 +496,9 @@ class DailyLessonTaskHandler extends TaskHandler {
         final className = '${entry['grade']} ${entry['section']}';
 
         FlutterForegroundTask.updateService(
-          notificationTitle: '${entry['lesson']} dersi',
+          notificationTitle: '${entry['lesson']}',
           notificationText:
-              '$className • Dersin bitmesine ${_formatDuration(remaining)} kaldı.',
+              '$className • Kalan süre ${_formatDuration(remaining)}',
         );
         return;
       }
@@ -514,7 +514,7 @@ class DailyLessonTaskHandler extends TaskHandler {
           FlutterForegroundTask.updateService(
             notificationTitle: 'Teneffüs',
             notificationText:
-                'Sonraki ders ${entry['lesson']} • ${_formatDuration(remaining)} kaldı.',
+                'Sonraki ders ${entry['lesson']} •  ${_formatDuration(remaining)} kaldı.',
           );
           return;
         }
@@ -528,12 +528,19 @@ class DailyLessonTaskHandler extends TaskHandler {
   }
 
   String _formatDuration(Duration duration) {
-    final totalSeconds = duration.inSeconds;
-    final minutes = totalSeconds ~/ 60;
-    final seconds = totalSeconds % 60;
+  final totalSeconds = duration.inSeconds;
+  final hours = totalSeconds ~/ 3600;
+  final minutes = (totalSeconds % 3600) ~/ 60;
+  final seconds = totalSeconds % 60;
 
-    return '$minutes dakika '
-        '${seconds.toString().padLeft(2, '0')} saniye';
+  if (hours > 0) {
+    return '${hours.toString().padLeft(2, '0')}:'
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+  }
+
+  return '${(totalSeconds ~/ 60).toString().padLeft(2, '0')}:'
+      '${seconds.toString().padLeft(2, '0')}';
   }
 
   @override
