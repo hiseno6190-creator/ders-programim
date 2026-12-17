@@ -88,6 +88,7 @@ android: AndroidNotificationDetails(
       'hy_icon_test',
       'HY Simge Testi',
       channelDescription: 'HY bildirim simgesi denemesi',
+      icon: 'ic_hy_book_notification',
       importance: Importance.max,
       priority: Priority.high,
       
