@@ -71,7 +71,7 @@ android: AndroidNotificationDetails(
   
   importance: Importance.max,
   priority: Priority.high,
-  icon: 'ic_hy_book_notification',
+  
   timeoutAfter: 5 * 60 * 1000,
   enableVibration: vibration,
   vibrationPattern: vibration
