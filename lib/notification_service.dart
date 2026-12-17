@@ -90,7 +90,7 @@ android: AndroidNotificationDetails(
       channelDescription: 'HY bildirim simgesi denemesi',
       importance: Importance.max,
       priority: Priority.high,
-      icon: 'ic_hy_book_notification',
+      
       timeoutAfter: 5 * 60 * 1000,
       enableVibration: false,
     );
