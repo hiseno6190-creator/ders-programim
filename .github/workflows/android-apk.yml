@@ -134,7 +134,7 @@ jobs:
           
 
           receivers = """
-                        <meta-data
+             <meta-data
                   android:name="com.dersprogramim.service.HY_BOOK_ICON"
                   android:resource="@drawable/ic_hy_book_notification"/>
               <receiver
