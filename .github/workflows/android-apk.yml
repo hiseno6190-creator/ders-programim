@@ -131,12 +131,12 @@ jobs:
           if "android.permission.RECEIVE_BOOT_COMPLETED" not in s:
               s = s.replace("<application", permissions + "\n    <application", 1)
 
-          <meta-data
-          android:name="com.dersprogramim.service.HY_BOOK_ICON"
-          android:resource="@drawable/ic_hy_book_notification"/>
-
+          
 
           receivers = """
+                        <meta-data
+                  android:name="com.dersprogramim.service.HY_BOOK_ICON"
+                  android:resource="@drawable/ic_hy_book_notification"/>
               <receiver
                   android:exported="false"
                   android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
