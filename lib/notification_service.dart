@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -81,28 +81,15 @@ android: AndroidNotificationDetails(
 
     );
   }
-  static Future<void> showHyIconTestNotification() async {
+    static Future<void> showHyIconTestNotification() async {
     await initialize();
 
-    const androidDetails = AndroidNotificationDetails(
-      'hy_icon_test',
-      'HY Simge Testi',
-      channelDescription: 'HY bildirim simgesi denemesi',
-      icon: 'ic_hy_book_notification',
-      importance: Importance.max,
-      priority: Priority.high,
-      
-      timeoutAfter: 5 * 60 * 1000,
-      enableVibration: false,
+    const channel = MethodChannel(
+      'dersprogramim/native_notification',
     );
 
-    await _plugin.show(
-      id: 99999,
-      title: 'HY simge testi',
-      body: 'Kitap simgesi doğru görüntüleniyor.',
-      notificationDetails: const NotificationDetails(
-        android: androidDetails,
-      ),
+    await channel.invokeMethod<void>(
+      'showHyIconTestNotification',
     );
   }
 
