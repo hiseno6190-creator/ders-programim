@@ -27,6 +27,88 @@ jobs:
           cp -r /tmp/ders_programim/android .
           sed -i 's/android:label="ders_programim"/android:label="Ders Programım"/' android/app/src/main/AndroidManifest.xml
 
+      - name: HY yerel Android bildirim testini hazırla
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/dersprogramim/ders_programim
+          cat > android/app/src/main/kotlin/com/dersprogramim/ders_programim/MainActivity.kt <<'KOTLIN'
+          package com.dersprogramim.ders_programim
+
+          import android.Manifest
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.content.pm.PackageManager
+          import android.os.Build
+          import androidx.core.app.ActivityCompat
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+
+          class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+
+                  MethodChannel(
+                      flutterEngine.dartExecutor.binaryMessenger,
+                      "dersprogramim/native_notification"
+                  ).setMethodCallHandler { call, result ->
+                      if (call.method == "showHyIconTestNotification") {
+                          try {
+                              showHyIconTestNotification()
+                              result.success(true)
+                          } catch (error: Exception) {
+                              result.error("HY_NOTIFICATION_ERROR", error.message, null)
+                          }
+                      } else {
+                          result.notImplemented()
+                      }
+                  }
+              }
+
+              private fun showHyIconTestNotification() {
+                  if (Build.VERSION.SDK_INT >= 33 &&
+                      ActivityCompat.checkSelfPermission(
+                          this,
+                          Manifest.permission.POST_NOTIFICATIONS
+                      ) != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      throw SecurityException("Bildirim izni verilmemiş.")
+                  }
+
+                  val manager =
+                      getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                  val channelId = "hy_native_icon_test"
+
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      manager.createNotificationChannel(
+                          NotificationChannel(
+                              channelId,
+                              "HY Yerel Simge Testi",
+                              NotificationManager.IMPORTANCE_HIGH
+                          )
+                      )
+                  }
+
+                  val builder = if (Build.VERSION.SDK_INT >= 26) {
+                      android.app.Notification.Builder(this, channelId)
+                  } else {
+                      @Suppress("DEPRECATION")
+                      android.app.Notification.Builder(this)
+                  }
+
+                  val notification = builder
+                      .setSmallIcon(R.drawable.ic_hy_book_notification)
+                      .setColor(android.graphics.Color.rgb(25, 118, 210))
+                      .setContentTitle("HY simge testi")
+                      .setContentText("Kitap ve HY simgesi Android tarafından gösteriliyor.")
+                      .setAutoCancel(true)
+                      .setOnlyAlertOnce(true)
+                      .build()
+
+                  manager.notify(99001, notification)
+              }
+          }
+          KOTLIN
+
       - name: Android bildirim izinlerini ekle
         run: |
           python3 - <<'PY'
