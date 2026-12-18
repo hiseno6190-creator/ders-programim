@@ -109,7 +109,7 @@ class DailyNotificationService {
   ),
   callback: dailyNotificationCallback,
 );
-
+  }
   static Future<void> refresh({
     required List<Map<String, dynamic>> schedule,
     required List<String> periods,
