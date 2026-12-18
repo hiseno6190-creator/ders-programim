@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/services.dart';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -80,17 +80,7 @@ android: AndroidNotificationDetails(
 
     );
   }
-    static Future<void> showHyIconTestNotification() async {
-    await initialize();
-
-    const channel = MethodChannel(
-      'dersprogramim/native_notification',
-    );
-
-    await channel.invokeMethod<void>(
-      'showHyIconTestNotification',
-    );
-  }
+    
 
 
   static Future<void> scheduleNotifications({
