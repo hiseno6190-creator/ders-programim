@@ -101,12 +101,14 @@ class DailyNotificationService {
     }
 
     await FlutterForegroundTask.startService(
-      serviceId: serviceId,
-      notificationTitle: 'Ders Programım',
-      notificationText: 'Günlük ders durumunuz hazırlanıyor.',
-      callback: dailyNotificationCallback,
-    );
-  }
+  serviceId: serviceId,
+  notificationTitle: 'Ders Programım',
+  notificationText: 'Günlük ders durumunuz hazırlanıyor.',
+  notificationIcon: const NotificationIcon(
+    metaDataName: 'com.dersprogramim.service.HY_BOOK_ICON',
+  ),
+  callback: dailyNotificationCallback,
+);
 
   static Future<void> refresh({
     required List<Map<String, dynamic>> schedule,
