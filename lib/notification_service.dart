@@ -68,10 +68,9 @@ android: AndroidNotificationDetails(
   'ders_programi_bildirimleri',
   'Ders Programı Bildirimleri',
   channelDescription: 'Ders ve teneffüs hatırlatmaları',
-  
+  icon: 'ic_hy_book_notification',
   importance: Importance.max,
   priority: Priority.high,
-  
   timeoutAfter: 5 * 60 * 1000,
   enableVibration: vibration,
   vibrationPattern: vibration
