@@ -500,7 +500,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
         ),
         const SizedBox(height: 8),
         ...folders.map((item) {
-          final itemFolder = Map<String, dynamic>.from(item);
+          final itemFolder = item;
           final count = (itemFolder['notes'] as List).length;
 
           return Card(
