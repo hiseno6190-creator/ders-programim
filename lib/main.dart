@@ -976,7 +976,8 @@ onChanged: (v) {
     }
 
     return Scaffold(
-      appBar: selectedMenu == 2 && showPersonalFiles
+      appBar: selectedMenu == 2 &&
+        (showPersonalFiles || showNotesPage)
     ? null
     : AppBar(
         title: const Text(
@@ -987,23 +988,30 @@ onChanged: (v) {
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
-     
-      body: selectedMenu == 2 && showPersonalFiles
-          ? PersonalFilesPage(
-              onBack: () {
-                setState(() {
-                  showPersonalFiles = false;
-                });
-              },
-            )
-          : IndexedStack(
-              index: selectedMenu,
-              children: [
-                buildHome(),
-                buildSettings(),
-                buildPersonalArea(),
-              ],
-            ),
+     body: selectedMenu == 2 && showPersonalFiles
+    ? PersonalFilesPage(
+        onBack: () {
+          setState(() {
+            showPersonalFiles = false;
+          });
+        },
+      )
+    : selectedMenu == 2 && showNotesPage
+        ? NotesFoldersPage(
+            onBack: () {
+              setState(() {
+                showNotesPage = false;
+              });
+            },
+          )
+        : IndexedStack(
+            index: selectedMenu,
+            children: [
+              buildHome(),
+              buildSettings(),
+              buildPersonalArea(),
+            ],
+          ),
 
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedMenu,
@@ -1011,6 +1019,7 @@ onChanged: (v) {
   setState(() {
     selectedMenu = index;
     showPersonalFiles = false;
+    showNotesPage = false;
   });
 },
    
@@ -1834,13 +1843,9 @@ Widget buildPersonalArea() {
         ),
       ),
       const SizedBox(height: 12),
-
       Container(
         decoration: BoxDecoration(
-          border: Border.all(
-            color: Colors.blue,
-            width: 2,
-          ),
+          border: Border.all(color: Colors.blue, width: 2),
           borderRadius: BorderRadius.circular(12),
         ),
         child: ListTile(
@@ -1854,107 +1859,40 @@ Widget buildPersonalArea() {
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
-  setState(() {
-    showPersonalFiles = true;
-  });
-},
+            setState(() {
+              showPersonalFiles = true;
+              showNotesPage = false;
+            });
+          },
         ),
       ),
-
       const SizedBox(height: 12),
-      
-      
       Container(
         decoration: BoxDecoration(
-          color: openPersonal == 0
-              ? Colors.green.withOpacity(0.06)
-              : Colors.transparent,
-          border: Border.all(
-            color: openPersonal == 0
-                ? Colors.green
-                : Colors.blue,
-            width: 2,
-          ),
+          border: Border.all(color: Colors.blue, width: 2),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Column(
-          children: [
-            ListTile(
-              leading: const Icon(
-                Icons.note_alt_outlined,
-                color: Colors.blue,
-              ),
-              title: const Text('Notlarım'),
-              subtitle: Text('${personalNotes.length} kayıtlı not'),
-              trailing: Icon(
-                openPersonal == 0
-                    ? Icons.expand_less
-                    : Icons.expand_more,
-              ),
-              onTap: () {
-                setState(() {
-                  openPersonal = openPersonal == 0 ? null : 0;
-                });
-              },
-            ),
-            if (openPersonal == 0) ...[
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => editPersonalNote(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Yeni Not Ekle'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (personalNotes.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Henüz not eklemediniz.'),
-                      ),
-                    ...personalNotes.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final note = entry.value;
-
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.description_outlined),
-                          title: Text(
-                            note['title'] ?? '',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            note['content'] ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => editPersonalNote(index: index),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: Colors.red,
-                            ),
-                            onPressed: () => deletePersonalNote(index),
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            ],
-          ],
+        child: ListTile(
+          leading: const Icon(
+            Icons.note_alt_outlined,
+            color: Colors.blue,
+          ),
+          title: const Text('Notlarım'),
+          subtitle: const Text(
+            'Klasör ve notlarınızı düzenleyin.',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            setState(() {
+              showNotesPage = true;
+              showPersonalFiles = false;
+            });
+          },
         ),
       ),
-
-      
+    ],
+  );
+}
     ],
   );
 }
