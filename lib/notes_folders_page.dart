@@ -499,7 +499,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
             ),
           ],
         ),
-        ),
+        
         const SizedBox(height: 8),
         ...folders.map((item) {
           final itemFolder = item;
@@ -547,5 +547,5 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
         }),
       ],
     );
-  }
+  ));
 }
