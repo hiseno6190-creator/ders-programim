@@ -399,7 +399,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     if (folder != null) {
       final notes = folder['notes'] as List;
 
-      return Column(
+      return SafeArea(child: Column(
         children: [
           Row(
             children: [
@@ -470,10 +470,11 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
                   ),
           ),
         ],
+        ),
       );
     }
 
-    return ListView(
+    return SafeArea(child: ListView(
       padding: const EdgeInsets.all(12),
       children: [
         Row(
@@ -497,6 +498,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
               label: const Text('Klasör'),
             ),
           ],
+        ),
         ),
         const SizedBox(height: 8),
         ...folders.map((item) {
