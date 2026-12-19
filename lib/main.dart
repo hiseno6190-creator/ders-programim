@@ -1,3 +1,4 @@
+import 'notes_folders_page.dart';
 import 'backup_restore_page.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -91,6 +92,7 @@ class MainPage extends StatefulWidget {
 class _MainPageState extends State<MainPage> {
   int selectedMenu = 0;
   bool showPersonalFiles = false;
+  bool showNotesPage = false;
   int selectedDayIndex = DateTime.now().weekday >= 1 &&
         DateTime.now().weekday <= 5
     ? DateTime.now().weekday - 1
