@@ -667,25 +667,43 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
           icon: const Icon(Icons.arrow_back),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Yeni klasör',
-            onPressed: addFolder,
-            icon: const Icon(
-              Icons.create_new_folder_rounded,
-              color: Colors.yellow,
-              size: 28,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Yeni not',
-            onPressed: () => editNote(),
-            icon: const Icon(
-              Icons.note_add_rounded,
-              color: Colors.lightGreenAccent,
-              size: 28,
-            ),
-          ),
+  IconButton(
+    tooltip: 'Yeni klasör',
+    onPressed: addFolder,
+    icon: const Icon(
+      Icons.create_new_folder_rounded,
+      color: Colors.yellow,
+      size: 28,
+    ),
+  ),
+  IconButton(
+    tooltip: 'Yeni not',
+    onPressed: () => editNote(),
+    icon: const Icon(
+      Icons.note_add_rounded,
+      color: Colors.lightGreenAccent,
+      size: 28,
+    ),
+  ),
+  IconButton(
+    tooltip: 'Notlarım hakkında bilgi',
+    onPressed: () {
+      AppInfoDialog.show(
+        context,
+        title: 'Notlarım Nasıl Kullanılır?',
+        items: [
+          'Yeni klasör simgesine dokunarak klasör oluşturabilirsiniz.',
+          'Yeni not simgesine dokunarak not ekleyebilirsiniz.',
+          'Klasörlerin içinde yeni klasörler ve notlar oluşturabilirsiniz.',
+          'Notları ve klasörleri başka klasörlere taşıyabilirsiniz.',
+          'Öğenin menüsünden yeniden adlandırma ve silme işlemlerini yapabilirsiniz.',
+          'Sıralamayı değiştirmek için öğenin üzerine basılı tutup yukarı veya aşağı sürükleyebilirsiniz.',
         ],
+      );
+    },
+    icon: const Icon(Icons.help_outline),
+  ),
+],
       ),
       body: items.isEmpty
           ? const Center(
