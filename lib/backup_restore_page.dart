@@ -37,6 +37,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
     'dailyNotification',
     'vibration',
     'personalNotes',
+    'personalNoteFolders',
   ];
 
   Future<Map<String, dynamic>> _readSettings() async {
@@ -340,6 +341,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         'grade',
         'section',
         'personalNotes',
+        'personalNoteFolders',
       ];
 
       const boolKeys = [
