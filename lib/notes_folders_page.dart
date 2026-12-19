@@ -19,9 +19,17 @@ class NotesFoldersPage extends StatefulWidget {
 class _NotesFoldersPageState extends State<NotesFoldersPage> {
   static const String storageKey = 'personalNoteFolders';
 
-  List<Map<String, dynamic>> folders = [];
-  String? selectedFolderId;
+  Map<String, dynamic> root = {
+    'id': 'root',
+    'name': 'Notlarım',
+    'folders': <Map<String, dynamic>>[],
+    'notes': <Map<String, dynamic>>[],
+  };
+
+  final List<String> folderPath = [];
   bool loading = true;
+
+  String newId() => DateTime.now().microsecondsSinceEpoch.toString();
 
   @override
   void initState() {
@@ -35,84 +43,98 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
 
     if (saved != null) {
       try {
-        final decoded = jsonDecode(saved) as List;
+        final decoded = jsonDecode(saved);
 
-        folders = decoded.map((item) {
-          final folder = Map<String, dynamic>.from(item as Map);
-
-          folder['notes'] = (folder['notes'] as List? ?? [])
-              .map((note) => Map<String, dynamic>.from(note as Map))
-              .toList();
-
-          return folder;
-        }).toList();
+        if (decoded is Map) {
+          root = normalizeNode(
+            Map<String, dynamic>.from(decoded),
+            'root',
+          );
+        }
       } catch (_) {
-        folders = [];
-      }
-    } else {
-      // Eski notları Genel klasörüne aktar.
-      final oldNotes = prefs.getString('personalNotes');
-
-      List<Map<String, dynamic>> notes = [];
-
-      if (oldNotes != null) {
-        try {
-          notes = (jsonDecode(oldNotes) as List)
-              .map((item) => Map<String, dynamic>.from(item as Map))
-              .toList();
-        } catch (_) {
-          notes = [];
-        }
-      }
-
-      folders = [
-        {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'name': 'Genel',
-          'notes': notes,
-        }
-      ];
-
-      await saveFolders();
-    }
-
-    if (folders.isEmpty) {
-      folders = [
-        {
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'name': 'Genel',
+        root = {
+          'id': 'root',
+          'name': 'Notlarım',
+          'folders': <Map<String, dynamic>>[],
           'notes': <Map<String, dynamic>>[],
-        }
-      ];
-
-      await saveFolders();
+        };
+      }
     }
 
     if (mounted) {
-      setState(() {
-        loading = false;
-      });
+      setState(() => loading = false);
     }
+  }
+
+  Map<String, dynamic> normalizeNode(
+    Map<String, dynamic> data,
+    String id,
+  ) {
+    final folders = data['folders'] is List
+        ? data['folders'] as List
+        : [];
+
+    final notes = data['notes'] is List
+        ? data['notes'] as List
+        : [];
+
+    return {
+      'id': data['id']?.toString() ?? id,
+      'name': data['name']?.toString() ?? 'Klasör',
+      'folders': folders
+          .whereType<Map>()
+          .map((item) => normalizeNode(
+                Map<String, dynamic>.from(item),
+                newId(),
+              ))
+          .toList(),
+      'notes': notes
+          .whereType<Map>()
+          .map((item) => {
+                'id': item['id']?.toString() ?? newId(),
+                'title': item['title']?.toString() ?? '',
+                'content': item['content']?.toString() ?? '',
+              })
+          .toList(),
+    };
   }
 
   Future<void> saveFolders() async {
     final prefs = await SharedPreferences.getInstance();
-
-    await prefs.setString(
-      storageKey,
-      jsonEncode(folders),
-    );
+    await prefs.setString(storageKey, jsonEncode(root));
   }
 
-  Map<String, dynamic>? get selectedFolder {
-    for (final folder in folders) {
-      if (folder['id'] == selectedFolderId) {
-        return folder;
-      }
+  Map<String, dynamic>? findFolder(
+    Map<String, dynamic> node,
+    String id,
+  ) {
+    if (node['id'] == id) return node;
+
+    for (final folder in node['folders'] as List) {
+      final found = findFolder(
+        Map<String, dynamic>.from(folder),
+        id,
+      );
+
+      if (found != null) return found;
     }
 
     return null;
   }
+
+  Map<String, dynamic> get currentFolder {
+    Map<String, dynamic> current = root;
+
+    for (final id in folderPath) {
+      final found = findFolder(current, id);
+      if (found == null) break;
+      current = found;
+    }
+
+    return current;
+  }
+
+  String get currentTitle => currentFolder['name'] as String;
 
   Future<String?> askName({
     required String title,
@@ -127,9 +149,9 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          maxLength: 40,
+          maxLength: 60,
           decoration: const InputDecoration(
-            labelText: 'Klasör adı',
+            labelText: 'Ad',
             border: OutlineInputBorder(),
           ),
         ),
@@ -139,12 +161,10 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
             child: const Text('Vazgeç'),
           ),
           FilledButton(
-            onPressed: () {
-              Navigator.pop(
-                dialogContext,
-                controller.text.trim(),
-              );
-            },
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              controller.text.trim(),
+            ),
             child: const Text('Kaydet'),
           ),
         ],
@@ -153,29 +173,28 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
 
     controller.dispose();
 
-    if (result == null || result.trim().isEmpty) {
-      return null;
-    }
-
+    if (result == null || result.trim().isEmpty) return null;
     return result.trim();
   }
 
   Future<void> addFolder() async {
     final name = await askName(title: 'Yeni Klasör');
-
     if (name == null) return;
 
-    if (folders.any((folder) =>
-        (folder['name'] as String).toLowerCase() ==
-        name.toLowerCase())) {
-      showMessage('Bu isimde bir klasör zaten var.');
+    final folder = currentFolder;
+    final folders = folder['folders'] as List;
+
+    if (folders.any((item) =>
+        (item['name'] as String).toLowerCase() == name.toLowerCase())) {
+      message('Bu isimde bir klasör zaten var.');
       return;
     }
 
     setState(() {
       folders.add({
-        'id': DateTime.now().microsecondsSinceEpoch.toString(),
+        'id': newId(),
         'name': name,
+        'folders': <Map<String, dynamic>>[],
         'notes': <Map<String, dynamic>>[],
       });
     });
@@ -183,79 +202,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     await saveFolders();
   }
 
-  Future<void> renameFolder(Map<String, dynamic> folder) async {
-    final name = await askName(
-      title: 'Klasörü Yeniden Adlandır',
-      initial: folder['name'] as String,
-    );
-
-    if (name == null) return;
-
-    if (folders.any((item) =>
-        item['id'] != folder['id'] &&
-        (item['name'] as String).toLowerCase() ==
-            name.toLowerCase())) {
-      showMessage('Bu isimde bir klasör zaten var.');
-      return;
-    }
-
-    setState(() {
-      folder['name'] = name;
-    });
-
-    await saveFolders();
-  }
-
-  Future<void> deleteFolder(Map<String, dynamic> folder) async {
-    final notes = folder['notes'] as List;
-
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Klasör silinsin mi?'),
-        content: Text(
-          '"${folder['name']}" klasörü ve içindeki '
-          '${notes.length} not silinecek.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true) return;
-
-    setState(() {
-      folders.removeWhere((item) => item['id'] == folder['id']);
-
-      if (selectedFolderId == folder['id']) {
-        selectedFolderId = null;
-      }
-
-      if (folders.isEmpty) {
-        folders.add({
-          'id': DateTime.now().microsecondsSinceEpoch.toString(),
-          'name': 'Genel',
-          'notes': <Map<String, dynamic>>[],
-        });
-      }
-    });
-
-    await saveFolders();
-  }
-
   Future<void> editNote({Map<String, dynamic>? note}) async {
-    final folder = selectedFolder;
-
-    if (folder == null) return;
-
     final titleController = TextEditingController(
       text: note?['title'] as String? ?? '',
     );
@@ -282,8 +229,8 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: contentController,
-                minLines: 4,
-                maxLines: 8,
+                minLines: 5,
+                maxLines: 12,
                 decoration: const InputDecoration(
                   labelText: 'Not içeriği',
                   alignLabelWithHint: true,
@@ -301,10 +248,9 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
           FilledButton(
             onPressed: () {
               if (titleController.text.trim().isEmpty) {
-                showMessage('Not başlığı boş bırakılamaz.');
+                message('Not başlığı boş bırakılamaz.');
                 return;
               }
-
               Navigator.pop(dialogContext, true);
             },
             child: const Text('Kaydet'),
@@ -314,12 +260,11 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     );
 
     if (saved == true) {
-      setState(() {
-        final notes = folder['notes'] as List;
+      final notes = currentFolder['notes'] as List;
 
+      setState(() {
         final data = {
-          'id': note?['id'] ??
-              DateTime.now().microsecondsSinceEpoch.toString(),
+          'id': note?['id'] ?? newId(),
           'title': titleController.text.trim(),
           'content': contentController.text.trim(),
         };
@@ -330,10 +275,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
           final index = notes.indexWhere(
             (item) => item['id'] == note['id'],
           );
-
-          if (index >= 0) {
-            notes[index] = data;
-          }
+          if (index >= 0) notes[index] = data;
         }
       });
 
@@ -344,33 +286,67 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     contentController.dispose();
   }
 
-  Future<void> deleteNote(Map<String, dynamic> note) async {
-    final folder = selectedFolder;
-
-    if (folder == null) return;
-
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Not silinsin mi?'),
-        content: const Text('Bu not kalıcı olarak silinecek.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
+  Future<void> renameFolder(Map<String, dynamic> folder) async {
+    final name = await askName(
+      title: 'Klasörü Yeniden Adlandır',
+      initial: folder['name'] as String,
     );
 
-    if (confirm != true) return;
+    if (name == null) return;
+
+    final folders = currentFolder['folders'] as List;
+
+    if (folders.any((item) =>
+        item['id'] != folder['id'] &&
+        (item['name'] as String).toLowerCase() == name.toLowerCase())) {
+      message('Bu isimde bir klasör zaten var.');
+      return;
+    }
+
+    setState(() => folder['name'] = name);
+    await saveFolders();
+  }
+
+  Future<void> renameNote(Map<String, dynamic> note) async {
+    final name = await askName(
+      title: 'Not Başlığını Değiştir',
+      initial: note['title'] as String,
+    );
+
+    if (name == null) return;
+
+    setState(() => note['title'] = name);
+    await saveFolders();
+  }
+
+  Future<void> deleteFolder(Map<String, dynamic> folder) async {
+    final confirm = await confirmDelete(
+      'Klasör silinsin mi?',
+      '"${folder['name']}" klasörü ve içindeki tüm notlar '
+      've alt klasörler silinecek.',
+    );
+
+    if (!confirm) return;
 
     setState(() {
-      (folder['notes'] as List).removeWhere(
+      (currentFolder['folders'] as List).removeWhere(
+        (item) => item['id'] == folder['id'],
+      );
+    });
+
+    await saveFolders();
+  }
+
+  Future<void> deleteNote(Map<String, dynamic> note) async {
+    final confirm = await confirmDelete(
+      'Not silinsin mi?',
+      '"${note['title']}" notu kalıcı olarak silinecek.',
+    );
+
+    if (!confirm) return;
+
+    setState(() {
+      (currentFolder['notes'] as List).removeWhere(
         (item) => item['id'] == note['id'],
       );
     });
@@ -378,174 +354,360 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     await saveFolders();
   }
 
-  void showMessage(String message) {
+  Future<bool> confirmDelete(String title, String content) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(title),
+            content: Text(content),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Sil'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  List<Map<String, dynamic>> destinations(
+    Map<String, dynamic> node, {
+    String prefix = 'Notlarım',
+    String? excludedId,
+  }) {
+    final result = <Map<String, dynamic>>[];
+
+    if (node['id'] != excludedId) {
+      result.add({
+        'id': node['id'],
+        'name': prefix,
+      });
+    }
+
+    for (final item in node['folders'] as List) {
+      final folder = Map<String, dynamic>.from(item);
+      final id = folder['id'] as String;
+
+      if (id == excludedId) continue;
+
+      result.addAll(
+        destinations(
+          folder,
+          prefix: '$prefix / ${folder['name']}',
+          excludedId: excludedId,
+        ),
+      );
+    }
+
+    return result;
+  }
+
+  bool containsFolder(
+    Map<String, dynamic> node,
+    String id,
+  ) {
+    if (node['id'] == id) return true;
+
+    for (final item in node['folders'] as List) {
+      if (containsFolder(
+        Map<String, dynamic>.from(item),
+        id,
+      )) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  Future<void> moveItem({
+    required Map<String, dynamic> item,
+    required bool isFolder,
+  }) async {
+    final excludedId = isFolder ? item['id'] as String : null;
+
+    final options = destinations(
+      root,
+      excludedId: excludedId,
+    );
+
+    final destinationId = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Taşınacak Klasörü Seç'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 350,
+          child: ListView.builder(
+            itemCount: options.length,
+            itemBuilder: (context, index) {
+              final option = options[index];
+
+              return ListTile(
+                leading: const Icon(
+                  Icons.folder_outlined,
+                  color: Color(0xFF1976D2),
+                ),
+                title: Text(option['name'] as String),
+                onTap: () => Navigator.pop(
+                  dialogContext,
+                  option['id'] as String,
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+        ],
+      ),
+    );
+
+    if (destinationId == null) return;
+
+    final destination = findFolder(root, destinationId);
+    if (destination == null) return;
+
+    if (isFolder &&
+        containsFolder(item, destinationId)) {
+      message('Bir klasör kendi içine veya alt klasörüne taşınamaz.');
+      return;
+    }
+
+    final source = currentFolder;
+
+    if (source['id'] == destinationId) {
+      message('Öğe zaten bu klasörde bulunuyor.');
+      return;
+    }
+
+    setState(() {
+      if (isFolder) {
+        (source['folders'] as List).removeWhere(
+          (entry) => entry['id'] == item['id'],
+        );
+        (destination['folders'] as List).add(item);
+      } else {
+        (source['notes'] as List).removeWhere(
+          (entry) => entry['id'] == item['id'],
+        );
+        (destination['notes'] as List).add(item);
+      }
+    });
+
+    await saveFolders();
+    message('Taşıma işlemi tamamlandı.');
+  }
+
+  Future<void> reorderItems(int oldIndex, int newIndex) async {
+    final folder = currentFolder;
+    final folders = folder['folders'] as List;
+    final notes = folder['notes'] as List;
+
+    final items = <Map<String, dynamic>>[
+      ...folders.map((item) => {
+            'type': 'folder',
+            'data': item,
+          }),
+      ...notes.map((item) => {
+            'type': 'note',
+            'data': item,
+          }),
+    ];
+
+    if (newIndex > oldIndex) newIndex--;
+
+    final moved = items.removeAt(oldIndex);
+    items.insert(newIndex, moved);
+
+    setState(() {
+      folders.clear();
+      notes.clear();
+
+      for (final entry in items) {
+        if (entry['type'] == 'folder') {
+          folders.add(entry['data']);
+        } else {
+          notes.add(entry['data']);
+        }
+      }
+    });
+
+    await saveFolders();
+  }
+
+  void goBack() {
+    if (folderPath.isNotEmpty) {
+      setState(() => folderPath.removeLast());
+    } else {
+      widget.onBack();
+    }
+  }
+
+  void message(String value) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(content: Text(value)),
+    );
+  }
+
+  Widget buildItem(
+    Map<String, dynamic> item,
+    bool isFolder,
+    int index,
+  ) {
+    final name = isFolder
+        ? item['name'] as String
+        : item['title'] as String;
+
+    final subtitle = isFolder
+        ? '${(item['folders'] as List).length} klasör, '
+            '${(item['notes'] as List).length} not'
+        : (item['content'] as String);
+
+    return Card(
+      key: ValueKey('${isFolder ? 'folder' : 'note'}_${item['id']}'),
+      child: ListTile(
+        leading: Icon(
+          isFolder ? Icons.folder : Icons.description_outlined,
+          color: isFolder
+              ? const Color(0xFF1976D2)
+              : Colors.green,
+        ),
+        title: Text(
+          name,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          subtitle,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: () {
+          if (isFolder) {
+            setState(() => folderPath.add(item['id'] as String));
+          } else {
+            editNote(note: item);
+          }
+        },
+        trailing: PopupMenuButton<String>(
+          onSelected: (value) {
+            if (value == 'rename') {
+              if (isFolder) {
+                renameFolder(item);
+              } else {
+                renameNote(item);
+              }
+            } else if (value == 'move') {
+              moveItem(item: item, isFolder: isFolder);
+            } else if (value == 'delete') {
+              if (isFolder) {
+                deleteFolder(item);
+              } else {
+                deleteNote(item);
+              }
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'rename',
+              child: Text('Yeniden adlandır'),
+            ),
+            PopupMenuItem(
+              value: 'move',
+              child: Text('Başka klasöre taşı'),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              child: Text('Sil'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
-    final folder = selectedFolder;
+    final folder = currentFolder;
+    final folders = folder['folders'] as List;
+    final notes = folder['notes'] as List;
 
-    if (folder != null) {
-      final notes = folder['notes'] as List;
+    final items = <Map<String, dynamic>>[
+      ...folders.map((item) => {
+            'type': 'folder',
+            'data': Map<String, dynamic>.from(item),
+          }),
+      ...notes.map((item) => {
+            'type': 'note',
+            'data': Map<String, dynamic>.from(item),
+          }),
+    ];
 
-      return SafeArea(child: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(
-                onPressed: () {
-                  setState(() {
-                    selectedFolderId = null;
-                  });
-                },
-                icon: const Icon(Icons.arrow_back),
-              ),
-              Expanded(
-                child: Text(
-                  folder['name'] as String,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () => editNote(),
-                icon: const Icon(Icons.add),
-                label: const Text('Not ekle'),
-              ),
-            ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(currentTitle),
+        backgroundColor: const Color(0xFF1976D2),
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          onPressed: goBack,
+          icon: const Icon(Icons.arrow_back),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Yeni klasör',
+            onPressed: addFolder,
+            icon: const Icon(
+              Icons.create_new_folder_rounded,
+              color: Colors.yellow,
+              size: 28,
+            ),
           ),
-          Expanded(
-            child: notes.isEmpty
-                ? const Center(
-                    child: Text('Bu klasörde henüz not yok.'),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: notes.length,
-                    itemBuilder: (context, index) {
-                      final note = Map<String, dynamic>.from(
-                        notes[index] as Map,
-                      );
-
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(
-                            Icons.description_outlined,
-                          ),
-                          title: Text(
-                            note['title'] as String? ?? '',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          subtitle: Text(
-                            note['content'] as String? ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => editNote(note: note),
-                          trailing: IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: Colors.red,
-                            ),
-                            onPressed: () => deleteNote(note),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+          IconButton(
+            tooltip: 'Yeni not',
+            onPressed: () => editNote(),
+            icon: const Icon(
+              Icons.note_add_rounded,
+              color: Colors.lightGreenAccent,
+              size: 28,
+            ),
           ),
         ],
-        ),
-      );
-    }
-
-    return SafeArea(child: ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        Row(
-          children: [
-            IconButton(
-              onPressed: widget.onBack,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            const Expanded(
+      ),
+      body: items.isEmpty
+          ? const Center(
               child: Text(
-                'Notlarım',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+                'Bu klasörde henüz içerik yok.\n'
+                'Üstteki simgelerden not veya klasör ekleyebilirsin.',
+                textAlign: TextAlign.center,
               ),
-            ),
-            FilledButton.icon(
-              onPressed: addFolder,
-              icon: const Icon(Icons.create_new_folder_outlined),
-              label: const Text('Klasör'),
-            ),
-          ],
-        ),
-        
-        const SizedBox(height: 8),
-        ...folders.map((item) {
-          final itemFolder = item;
-          final count = (itemFolder['notes'] as List).length;
+            )
+          : ReorderableListView.builder(
+              padding: const EdgeInsets.all(10),
+              buildDefaultDragHandles: true,
+              itemCount: items.length,
+              onReorder: reorderItems,
+              itemBuilder: (context, index) {
+                final entry = items[index];
+                final item = entry['data'] as Map<String, dynamic>;
+                final isFolder = entry['type'] == 'folder';
 
-          return Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.folder,
-                color: Color(0xFF1976D2),
-              ),
-              title: Text(
-                itemFolder['name'] as String,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              subtitle: Text('$count not'),
-              onTap: () {
-                setState(() {
-                  selectedFolderId = itemFolder['id'] as String;
-                });
+                return buildItem(item, isFolder, index);
               },
-              trailing: PopupMenuButton<String>(
-                onSelected: (value) {
-                  if (value == 'rename') {
-                    renameFolder(itemFolder);
-                  } else if (value == 'delete') {
-                    deleteFolder(itemFolder);
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text('Yeniden adlandır'),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Klasörü sil'),
-                  ),
-                ],
-              ),
             ),
-          );
-        }),
-      ],
     );
-  ));
+  }
 }
