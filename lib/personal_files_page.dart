@@ -1,6 +1,6 @@
 
 import 'dart:io';
-
+import 'app_info_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -579,6 +579,25 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
       size: 29,
     ),
     onPressed: importFiles,
+  ),
+  IconButton(
+    tooltip: 'Dosyalarım hakkında bilgi',
+    onPressed: () {
+      AppInfoDialog.show(
+        context,
+        title: 'Dosyalarım Nasıl Kullanılır?',
+        items: [
+          'Klasör oluştur simgesine dokunarak yeni klasör oluşturabilirsiniz.',
+          'Dosya yükle simgesiyle telefonunuzdan dosya seçebilirsiniz.',
+          'Klasörlere girerek alt klasörler oluşturabilir ve dosyalarınızı düzenleyebilirsiniz.',
+          'Dosya ve klasörleri başka klasörlere taşıyabilirsiniz.',
+          'Öğelerin menüsünden yeniden adlandırma, paylaşma ve silme işlemlerini yapabilirsiniz.',
+          'Dosyalarınızı açmak için üzerlerine dokunabilirsiniz.',
+          'Sıralama özelliği eklendiğinde öğeleri sürükleyerek veya sıra numarası belirleyerek düzenleyebilirsiniz.',
+        ],
+      );
+    },
+    icon: const Icon(Icons.help_outline),
   ),
 ],
       ),
