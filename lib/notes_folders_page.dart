@@ -509,42 +509,52 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     message('Taşıma işlemi tamamlandı.');
   }
 
-  Future<void> reorderItems(int oldIndex, int newIndex) async {
-    final folder = currentFolder;
-    final folders = folder['folders'] as List;
-    final notes = folder['notes'] as List;
+  
+Future<void> reorderItems(int oldIndex, int newIndex) async {
+  final folder = currentFolder;
+  final folders = folder['folders'] as List;
+  final notes = folder['notes'] as List;
 
-    final items = <Map<String, dynamic>>[
-      ...folders.map((item) => {
-            'type': 'folder',
-            'data': item,
-          }),
-      ...notes.map((item) => {
-            'type': 'note',
-            'data': item,
-          }),
-    ];
+  final items = <Map<String, dynamic>>[
+    ...folders.map(
+      (item) => {
+        'type': 'folder',
+        'id': item['id'].toString(),
+      },
+    ),
+    ...notes.map(
+      (item) => {
+        'type': 'note',
+        'id': item['id'].toString(),
+      },
+    ),
+  ];
 
-    if (newIndex > oldIndex) newIndex--;
+  if (oldIndex < 0 || oldIndex >= items.length) return;
 
-    final moved = items.removeAt(oldIndex);
-    items.insert(newIndex, moved);
-
-    setState(() {
-      folders.clear();
-      notes.clear();
-
-      for (final entry in items) {
-        if (entry['type'] == 'folder') {
-          folders.add(entry['data']);
-        } else {
-          notes.add(entry['data']);
-        }
-      }
-    });
-
-    await saveFolders();
+  if (newIndex > oldIndex) {
+    newIndex--;
   }
+
+  if (newIndex < 0) newIndex = 0;
+  if (newIndex >= items.length) {
+    newIndex = items.length - 1;
+  }
+
+  final movedItem = items.removeAt(oldIndex);
+  items.insert(newIndex, movedItem);
+
+  final itemOrder = items.map((item) {
+    return '${item['type']}:${item['id']}';
+  }).toList();
+
+  setState(() {
+    folder['itemOrder'] = itemOrder;
+  });
+
+  await saveFolders();
+}
+
 
   void goBack() {
     if (folderPath.isNotEmpty) {
