@@ -370,40 +370,95 @@ Future<void> editNote({Map<String, dynamic>? note}) async {
     await saveFolders();
   }
 
-  Future<void> deleteFolder(Map<String, dynamic> folder) async {
-    final confirm = await confirmDelete(
-      'Klasör silinsin mi?',
-      '"${folder['name']}" klasörü ve içindeki tüm notlar '
-      've alt klasörler silinecek.',
+  
+Future<void> deleteFolder(Map<String, dynamic> folder) async {
+  final pinned = isItemPinned(folder, true);
+  final key = 'folder:${folder['id']}';
+
+  final confirm = pinned
+      ? await confirmPinnedDelete(
+          'Sabitlenmiş klasörü sil',
+          '"${folder['name']}" klasörü ve içindeki tüm notlar '
+              've alt klasörler kalıcı olarak silinecek.',
+        )
+      : await confirmDelete(
+          'Klasör silinsin mi?',
+          '"${folder['name']}" klasörü ve içindeki tüm notlar '
+              've alt klasörler silinecek.',
+        );
+
+  if (!confirm) return;
+
+  final parent = currentFolder;
+
+  setState(() {
+    (parent['folders'] as List).removeWhere(
+      (item) => item['id'] == folder['id'],
     );
 
-    if (!confirm) return;
+    final pinnedOrder = (parent['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
 
-    setState(() {
-      (currentFolder['folders'] as List).removeWhere(
-        (item) => item['id'] == folder['id'],
-      );
-    });
+    final itemOrder = (parent['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
 
-    await saveFolders();
-  }
+    pinnedOrder.remove(key);
+    itemOrder.remove(key);
 
-  Future<void> deleteNote(Map<String, dynamic> note) async {
-    final confirm = await confirmDelete(
-      'Not silinsin mi?',
-      '"${note['title']}" notu kalıcı olarak silinecek.',
+    parent['pinnedOrder'] = pinnedOrder;
+    parent['itemOrder'] = itemOrder;
+  });
+
+  await saveFolders();
+}
+
+Future<void> deleteNote(Map<String, dynamic> note) async {
+  final pinned = isItemPinned(note, false);
+  final key = 'note:${note['id']}';
+
+  final confirm = pinned
+      ? await confirmPinnedDelete(
+          'Sabitlenmiş notu sil',
+          '"${note['title']}" notu kalıcı olarak silinecek.',
+        )
+      : await confirmDelete(
+          'Not silinsin mi?',
+          '"${note['title']}" notu kalıcı olarak silinecek.',
+        );
+
+  if (!confirm) return;
+
+  final parent = currentFolder;
+
+  setState(() {
+    (parent['notes'] as List).removeWhere(
+      (item) => item['id'] == note['id'],
     );
 
-    if (!confirm) return;
+    final pinnedOrder = (parent['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
 
-    setState(() {
-      (currentFolder['notes'] as List).removeWhere(
-        (item) => item['id'] == note['id'],
-      );
-    });
+    final itemOrder = (parent['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
 
-    await saveFolders();
-  }
+    pinnedOrder.remove(key);
+    itemOrder.remove(key);
+
+    parent['pinnedOrder'] = pinnedOrder;
+    parent['itemOrder'] = itemOrder;
+  });
+
+  await saveFolders();
+}
+
 
   Future<bool> confirmDelete(String title, String content) async {
     return await showDialog<bool>(
@@ -475,202 +530,197 @@ Future<void> editNote({Map<String, dynamic>? note}) async {
 
     return false;
   }
+  
+Future<bool> confirmPinnedDelete(
+  String title,
+  String content,
+) async {
+  bool approved = false;
 
-  Future<void> moveItem({
-    required Map<String, dynamic> item,
-    required bool isFolder,
-  }) async {
-    final excludedId = isFolder ? item['id'] as String : null;
-
-    final options = destinations(
-      root,
-      excludedId: excludedId,
-    );
-
-    final destinationId = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Taşınacak Klasörü Seç'),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: 350,
-          child: ListView.builder(
-            itemCount: options.length,
-            itemBuilder: (context, index) {
-              final option = options[index];
-
-              return ListTile(
-                leading: const Icon(
-                  Icons.folder_outlined,
-                  color: Color(0xFF1976D2),
+  return await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, updateDialog) => AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(content),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: approved,
+                  title: const Text(
+                    'Bu sabitlenmiş öğeyi silmek istediğimi onaylıyorum.',
+                  ),
+                  onChanged: (value) {
+                    updateDialog(() {
+                      approved = value ?? false;
+                    });
+                  },
                 ),
-                title: Text(option['name'] as String),
-                onTap: () => Navigator.pop(
-                  dialogContext,
-                  option['id'] as String,
-                ),
-              );
-            },
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: approved
+                    ? () => Navigator.pop(dialogContext, true)
+                    : null,
+                child: const Text('Sil'),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Vazgeç'),
-          ),
-        ],
-      ),
-    );
+      ) ??
+      false;
+}
 
-    if (destinationId == null) return;
-
-    final destination = findFolder(root, destinationId);
-    if (destination == null) return;
-
-    if (isFolder &&
-        containsFolder(item, destinationId)) {
-      message('Bir klasör kendi içine veya alt klasörüne taşınamaz.');
-      return;
-    }
-
-    final source = currentFolder;
-
-    if (source['id'] == destinationId) {
-      message('Öğe zaten bu klasörde bulunuyor.');
-      return;
-    }
-
-    setState(() {
-      if (isFolder) {
-        (source['folders'] as List).removeWhere(
-          (entry) => entry['id'] == item['id'],
-        );
-        (destination['folders'] as List).add(item);
-      } else {
-        (source['notes'] as List).removeWhere(
-          (entry) => entry['id'] == item['id'],
-        );
-        (destination['notes'] as List).add(item);
-      }
-    });
-
-    await saveFolders();
-    message('Taşıma işlemi tamamlandı.');
-  }
 
   
-  List<Map<String, dynamic>> get orderedItems {
-    final folder = currentFolder;
-    final folders = folder['folders'] as List;
-    final notes = folder['notes'] as List;
+Future<void> moveItem({
+  required Map<String, dynamic> item,
+  required bool isFolder,
+}) async {
+  final source = currentFolder;
 
-    final folderMap = <String, Map<String, dynamic>>{};
-    final noteMap = <String, Map<String, dynamic>>{};
+  final type = isFolder ? 'folder' : 'note';
+  final key = '$type:${item['id']}';
 
-    for (final raw in folders) {
-      final item = raw as Map<String, dynamic>;
-      folderMap[item['id'].toString()] = item;
-    }
+  // Taşımadan önce sabitleme durumunu sakla.
+  final wasPinned = isItemPinned(item, isFolder);
 
-    for (final raw in notes) {
-      final item = raw as Map<String, dynamic>;
-      noteMap[item['id'].toString()] = item;
-    }
+  final excludedId = isFolder ? item['id'] as String : null;
 
-    final result = <Map<String, dynamic>>[];
-    final used = <String>{};
+  final options = destinations(
+    root,
+    excludedId: excludedId,
+  );
 
-    // Önce pinlenmiş öğeler, pinlenme sırasıyla eklenir.
-    final pinnedOrder = folder['pinnedOrder'];
+  final destinationId = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Taşınacak Klasörü Seç'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 350,
+        child: ListView.builder(
+          itemCount: options.length,
+          itemBuilder: (context, index) {
+            final option = options[index];
 
-    if (pinnedOrder is List) {
-      for (final raw in pinnedOrder) {
-        final key = raw.toString();
+            return ListTile(
+              leading: const Icon(
+                Icons.folder_outlined,
+                color: Color(0xFF1976D2),
+              ),
+              title: Text(option['name'] as String),
+              onTap: () => Navigator.pop(
+                dialogContext,
+                option['id'] as String,
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Vazgeç'),
+        ),
+      ],
+    ),
+  );
 
-        if (used.contains(key)) continue;
+  if (destinationId == null) return;
 
-        if (key.startsWith('folder:')) {
-          final item = folderMap[key.substring(7)];
+  final destination = findFolder(root, destinationId);
+  if (destination == null) return;
 
-          if (item != null) {
-            used.add(key);
-            result.add({
-              'type': 'folder',
-              'data': item,
-            });
-          }
-        } else if (key.startsWith('note:')) {
-          final item = noteMap[key.substring(5)];
-
-          if (item != null) {
-            used.add(key);
-            result.add({
-              'type': 'note',
-              'data': item,
-            });
-          }
-        }
-      }
-    }
-
-    // Ardından normal öğeler, kayıtlı sıralarıyla eklenir.
-    final savedOrder = folder['itemOrder'];
-
-    if (savedOrder is List) {
-      for (final raw in savedOrder) {
-        final key = raw.toString();
-
-        if (used.contains(key)) continue;
-
-        if (key.startsWith('folder:')) {
-          final item = folderMap[key.substring(7)];
-
-          if (item != null) {
-            used.add(key);
-            result.add({
-              'type': 'folder',
-              'data': item,
-            });
-          }
-        } else if (key.startsWith('note:')) {
-          final item = noteMap[key.substring(5)];
-
-          if (item != null) {
-            used.add(key);
-            result.add({
-              'type': 'note',
-              'data': item,
-            });
-          }
-        }
-      }
-    }
-
-    // Sırası kaydedilmemiş yeni öğeler listenin sonuna eklenir.
-    for (final entry in folderMap.entries) {
-      final key = 'folder:${entry.key}';
-
-      if (used.add(key)) {
-        result.add({
-          'type': 'folder',
-          'data': entry.value,
-        });
-      }
-    }
-
-    for (final entry in noteMap.entries) {
-      final key = 'note:${entry.key}';
-
-      if (used.add(key)) {
-        result.add({
-          'type': 'note',
-          'data': entry.value,
-        });
-      }
-    }
-
-    return result;
+  if (isFolder && containsFolder(item, destinationId)) {
+    message('Bir klasör kendi içine veya alt klasörüne taşınamaz.');
+    return;
   }
+
+  if (source['id'] == destinationId) {
+    message('Öğe zaten bu klasörde bulunuyor.');
+    return;
+  }
+
+  setState(() {
+    // Kaynak klasörden öğeyi çıkar.
+    if (isFolder) {
+      (source['folders'] as List).removeWhere(
+        (entry) => entry['id'] == item['id'],
+      );
+    } else {
+      (source['notes'] as List).removeWhere(
+        (entry) => entry['id'] == item['id'],
+      );
+    }
+
+    // Kaynak klasörün sıralama kayıtlarını temizle.
+    final sourcePinned = (source['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    final sourceOrder = (source['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    sourcePinned.remove(key);
+    sourceOrder.remove(key);
+
+    source['pinnedOrder'] = sourcePinned;
+    source['itemOrder'] = sourceOrder;
+
+    // Hedef klasöre öğeyi ekle.
+    if (isFolder) {
+      (destination['folders'] as List).add(item);
+    } else {
+      (destination['notes'] as List).add(item);
+    }
+
+    final destinationPinned = (destination['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    final destinationOrder = (destination['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    destinationPinned.remove(key);
+    destinationOrder.remove(key);
+
+    // Sabitlenmişse hedefte de sabit kalır.
+    if (wasPinned) {
+      destinationPinned.add(key);
+    } else {
+      destinationOrder.add(key);
+    }
+
+    destination['pinnedOrder'] = destinationPinned;
+    destination['itemOrder'] = destinationOrder;
+  });
+
+  await saveFolders();
+
+  message(
+    wasPinned
+        ? 'Öğe sabitlenmiş olarak taşındı.'
+        : 'Taşıma işlemi tamamlandı.',
+  );
+}
+
 
   Future<void> reorderItems(int oldIndex, int newIndex) async {
     final items = orderedItems;
