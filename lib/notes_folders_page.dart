@@ -83,7 +83,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
       'name': data['name']?.toString() ?? 'Klasör',
       'itemOrder': data['itemOrder'] is List
     ? (data['itemOrder'] as List)
-        .map((item)2 => item.toString())
+        .map((item) => item.toString())
         .toList()
     : <String>[],
             'pinnedOrder': data['pinnedOrder'] is List
