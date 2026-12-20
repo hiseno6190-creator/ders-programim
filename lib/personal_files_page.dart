@@ -712,9 +712,6 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   } else if (value == 'pin' || value == 'unpin') {
     togglePin(entry);
   }
-     else if (value == 'pin' || value == 'unpin') {
-  togglePin(entry);
-  }
 },
       itemBuilder: (context) => [
         PopupMenuItem(
@@ -730,7 +727,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
       ),
     ],
   ),
-),w
+),
   PopupMenuItem(
     value: isPinned(entry) ? 'unpin' : 'pin',
     child: Row(
@@ -781,6 +778,15 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                         if (entry is File) {
                           return ListTile(
                             leading: Icon(fileIcon(name)),
+                            if (isPinned(entry))
+  const Padding(
+    padding: EdgeInsets.only(bottom: 4),
+    child: Icon(
+      Icons.push_pin,
+      color: Colors.red,
+      size: 17,
+    ),
+  ),
                             title: Text(
                               name,
                               maxLines: 1,
