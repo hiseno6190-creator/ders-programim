@@ -832,10 +832,10 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
       onSelected: (value) {
   if (value == 'rename') {
     renameFolder(entry);
+  } else if (value == 'pin' || value == 'unpin') {
+  togglePin(entry);
   } else if (value == 'delete') {
     deleteFolder(entry);
-  } else if (value == 'pin' || value == 'unpin') {
-    togglePin(entry);
   }
 },
       itemBuilder: (context) => [
