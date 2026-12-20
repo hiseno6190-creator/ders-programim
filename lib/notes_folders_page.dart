@@ -721,7 +721,62 @@ Future<void> moveItem({
   );
 }
 
+List<Map<String, dynamic>> get orderedItems {
+  final folder = currentFolder;
 
+  final result = <Map<String, dynamic>>[];
+  final itemMap = <String, Map<String, dynamic>>{};
+
+  for (final item in folder['folders'] as List) {
+    final data = item as Map<String, dynamic>;
+    itemMap['folder:${data['id']}'] = {
+      'type': 'folder',
+      'data': data,
+    };
+  }
+
+  for (final item in folder['notes'] as List) {
+    final data = item as Map<String, dynamic>;
+    itemMap['note:${data['id']}'] = {
+      'type': 'note',
+      'data': data,
+    };
+  }
+
+  final pinnedOrder = (folder['pinnedOrder'] as List?)
+          ?.map((e) => e.toString())
+          .toList() ??
+      <String>[];
+
+  final itemOrder = (folder['itemOrder'] as List?)
+          ?.map((e) => e.toString())
+          .toList() ??
+      <String>[];
+
+  final added = <String>{};
+
+  void addItem(String key) {
+    final item = itemMap[key];
+
+    if (item != null && added.add(key)) {
+      result.add(item);
+    }
+  }
+
+  for (final key in pinnedOrder) {
+    addItem(key);
+  }
+
+  for (final key in itemOrder) {
+    addItem(key);
+  }
+
+  for (final key in itemMap.keys) {
+    addItem(key);
+  }
+
+  return result;
+}
   Future<void> reorderItems(int oldIndex, int newIndex) async {
     final items = orderedItems;
 
