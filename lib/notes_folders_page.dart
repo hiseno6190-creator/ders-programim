@@ -830,20 +830,30 @@ onSelected: (value) {
   }
 },
 
-          itemBuilder: (context) => const [
-            PopupMenuItem(
-              value: 'rename',
-              child: Text('Yeniden adlandır'),
-            ),
-            PopupMenuItem(
-              value: 'move',
-              child: Text('Başka klasöre taşı'),
-            ),
-            PopupMenuItem(
-              value: 'delete',
-              child: Text('Sil'),
-            ),
-          ],
+          
+itemBuilder: (context) => [
+  PopupMenuItem(
+    value: isItemPinned(item, isFolder) ? 'unpin' : 'pin',
+    child: Text(
+      isItemPinned(item, isFolder)
+          ? 'Sabitlemeyi kaldır'
+          : 'Sabitle',
+    ),
+  ),
+  const PopupMenuItem(
+    value: 'rename',
+    child: Text('Yeniden adlandır'),
+  ),
+  const PopupMenuItem(
+    value: 'move',
+    child: Text('Başka klasöre taşı'),
+  ),
+  const PopupMenuItem(
+    value: 'delete',
+    child: Text('Sil'),
+  ),
+],
+
         ),
       ),
     );
