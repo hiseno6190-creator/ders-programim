@@ -49,42 +49,68 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   }
 
   Future<void> refreshFiles() async {
-    if (currentDirectory == null) return;
+  if (currentDirectory == null) return;
 
-    final items = await currentDirectory!.list(
-      followLinks: false,
-    ).toList();
+  final state = await loadFolderState(currentDirectory!);
 
-    items.sort((a, b) {
-      final aIsDirectory = a is Directory;
-      final bIsDirectory = b is Directory;
+  final pinnedOrder =
+      (state['pinnedOrder'] as List).cast<String>();
 
-      if (aIsDirectory && !bIsDirectory) return -1;
-      if (!aIsDirectory && bIsDirectory) return 1;
+  final itemOrder =
+      (state['itemOrder'] as List).cast<String>();
 
-      return a.path.toLowerCase().compareTo(
-            b.path.toLowerCase(),
-          );
-    });
+  final items = await currentDirectory!.list(
+    followLinks: false,
+  ).where((item) {
+    return item.uri.pathSegments.last != stateFileName;
+  }).toList();
 
-    if (!mounted) return;
+  final pinnedKeys = pinnedOrder.toSet();
 
-    setState(() {
-      entries = items;
-      loading = false;
-    });
-  }
+  items.sort((a, b) {
+    final keyA = itemKey(a);
+    final keyB = itemKey(b);
 
-  String get currentTitle {
-    if (currentDirectory == null ||
-        rootDirectory == null ||
-        currentDirectory!.path == rootDirectory!.path) {
-      return 'Dosyalarım';
+    final pinA = pinnedKeys.contains(keyA);
+    final pinB = pinnedKeys.contains(keyB);
+
+    if (pinA && !pinB) return -1;
+    if (!pinA && pinB) return 1;
+
+    if (pinA && pinB) {
+      return pinnedOrder.indexOf(keyA).compareTo(
+        pinnedOrder.indexOf(keyB),
+      );
     }
 
-    return currentDirectory!.path
-        .replaceFirst('${rootDirectory!.path}/', '');
-  }
+    final orderA = itemOrder.indexOf(keyA);
+    final orderB = itemOrder.indexOf(keyB);
+
+    if (orderA != -1 || orderB != -1) {
+      if (orderA == -1) return 1;
+      if (orderB == -1) return -1;
+      return orderA.compareTo(orderB);
+    }
+
+    final aIsDirectory = a is Directory;
+    final bIsDirectory = b is Directory;
+
+    if (aIsDirectory && !bIsDirectory) return -1;
+    if (!aIsDirectory && bIsDirectory) return 1;
+
+    return a.path.toLowerCase().compareTo(
+      b.path.toLowerCase(),
+    );
+  });
+
+  if (!mounted) return;
+
+  setState(() {
+    entries = items;
+    entriesStatePinned = pinnedOrder;
+    loading = false;
+  });
+}
 
   Future<void> importFiles() async {
     final result = await FilePicker.platform.pickFiles(
@@ -679,34 +705,67 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     PopupMenuButton<String>(
       tooltip: 'Klasör işlemleri',
       onSelected: (value) {
-        if (value == 'rename') {
-          renameFolder(entry);
-        } else if (value == 'delete') {
-          deleteFolder(entry);
-        }
-      },
-      itemBuilder: (context) => const [
+  if (value == 'rename') {
+    renameFolder(entry);
+  } else if (value == 'delete') {
+    deleteFolder(entry);
+  } else if (value == 'pin' || value == 'unpin') {
+    togglePin(entry);
+  }
+     else if (value == 'pin' || value == 'unpin') {
+  togglePin(entry);
+  }
+},
+      itemBuilder: (context) => [
         PopupMenuItem(
-          value: 'rename',
-          child: Row(
-            children: [
-              Icon(Icons.edit_outlined),
-              SizedBox(width: 10),
-              Text('Yeniden adlandır'),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: 'delete',
-          child: Row(
-            children: [
-              Icon(Icons.delete_outline, color: Colors.red),
-              SizedBox(width: 10),
-              Text('Sil'),
-            ],
-          ),
+  value: isPinned(entry) ? 'unpin' : 'pin',
+  child: Row(
+    children: [
+      const Icon(Icons.push_pin, color: Colors.red),
+      const SizedBox(width: 10),
+      Text(
+        isPinned(entry)
+            ? 'Sabitlemeyi kaldır'
+            : 'Sabitle',
+      ),
+    ],
+  ),
+),w
+  PopupMenuItem(
+    value: isPinned(entry) ? 'unpin' : 'pin',
+    child: Row(
+      children: [
+        const Icon(Icons.push_pin, color: Colors.red),
+        const SizedBox(width: 10),
+        Text(
+          isPinned(entry)
+              ? 'Sabitlemeyi kaldır'
+              : 'Sabitle',
         ),
       ],
+    ),
+  ),
+  const PopupMenuItem(
+    value: 'rename',
+    child: Row(
+      children: [
+        Icon(Icons.edit_outlined),
+        SizedBox(width: 10),
+        Text('Yeniden adlandır'),
+      ],
+    ),
+  ),
+  const PopupMenuItem(
+    value: 'delete',
+    child: Row(
+      children: [
+        Icon(Icons.delete_outline, color: Colors.red),
+        SizedBox(width: 10),
+        Text('Sil'),
+      ],
+    ),
+  ),
+],
     ),
     const Icon(Icons.chevron_right),
   ],
