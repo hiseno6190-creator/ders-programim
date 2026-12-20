@@ -30,6 +30,18 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
 
   bool loading = true;
 
+  String get currentTitle {
+    if (currentDirectory == null ||
+        rootDirectory == null ||
+        currentDirectory!.path == rootDirectory!.path) {
+      return 'Dosyalarım';
+    }
+
+    return currentDirectory!.uri.pathSegments
+        .where((part) => part.isNotEmpty)
+        .last;
+  }
+  
   @override
   void initState() {
     super.initState();
