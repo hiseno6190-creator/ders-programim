@@ -542,7 +542,9 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(currentTitle),
+  title: Text(currentTitle),
+  backgroundColor: const Color(0xFF1976D2),
+  foregroundColor: Colors.white,
         
         leading: currentDirectory != null &&
                 rootDirectory != null &&
