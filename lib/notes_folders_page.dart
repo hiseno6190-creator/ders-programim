@@ -520,117 +520,169 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
   }
 
   
-List<Map<String, dynamic>> get orderedItems {
-  final folder = currentFolder;
-  final folders = folder['folders'] as List;
-  final notes = folder['notes'] as List;
+  List<Map<String, dynamic>> get orderedItems {
+    final folder = currentFolder;
+    final folders = folder['folders'] as List;
+    final notes = folder['notes'] as List;
 
-  final folderMap = <String, Map<String, dynamic>>{};
-  final noteMap = <String, Map<String, dynamic>>{};
+    final folderMap = <String, Map<String, dynamic>>{};
+    final noteMap = <String, Map<String, dynamic>>{};
 
-  for (final raw in folders) {
-    final item = raw as Map<String, dynamic>;
-    folderMap[item['id'].toString()] = item;
-  }
+    for (final raw in folders) {
+      final item = raw as Map<String, dynamic>;
+      folderMap[item['id'].toString()] = item;
+    }
 
-  for (final raw in notes) {
-    final item = raw as Map<String, dynamic>;
-    noteMap[item['id'].toString()] = item;
-  }
+    for (final raw in notes) {
+      final item = raw as Map<String, dynamic>;
+      noteMap[item['id'].toString()] = item;
+    }
 
-  final result = <Map<String, dynamic>>[];
-  final used = <String>{};
+    final result = <Map<String, dynamic>>[];
+    final used = <String>{};
 
-  final savedOrder = folder['itemOrder'];
+    // Önce pinlenmiş öğeler, pinlenme sırasıyla eklenir.
+    final pinnedOrder = folder['pinnedOrder'];
 
-  if (savedOrder is List) {
-    for (final raw in savedOrder) {
-      final key = raw.toString();
+    if (pinnedOrder is List) {
+      for (final raw in pinnedOrder) {
+        final key = raw.toString();
 
-      if (!used.add(key)) continue;
+        if (used.contains(key)) continue;
 
-      if (key.startsWith('folder:')) {
-        final id = key.substring(7);
-        final item = folderMap[id];
+        if (key.startsWith('folder:')) {
+          final item = folderMap[key.substring(7)];
 
-        if (item != null) {
-          result.add({
-            'type': 'folder',
-            'data': item,
-          });
-        }
-      } else if (key.startsWith('note:')) {
-        final id = key.substring(5);
-        final item = noteMap[id];
+          if (item != null) {
+            used.add(key);
+            result.add({
+              'type': 'folder',
+              'data': item,
+            });
+          }
+        } else if (key.startsWith('note:')) {
+          final item = noteMap[key.substring(5)];
 
-        if (item != null) {
-          result.add({
-            'type': 'note',
-            'data': item,
-          });
+          if (item != null) {
+            used.add(key);
+            result.add({
+              'type': 'note',
+              'data': item,
+            });
+          }
         }
       }
     }
-  }
 
-  // Yeni eklenen veya eski kayıtlarda sırası bulunmayan öğeler
-  // listenin sonuna eklenir.
-  for (final entry in folderMap.entries) {
-    final key = 'folder:${entry.key}';
+    // Ardından normal öğeler, kayıtlı sıralarıyla eklenir.
+    final savedOrder = folder['itemOrder'];
 
-    if (used.add(key)) {
-      result.add({
-        'type': 'folder',
-        'data': entry.value,
-      });
+    if (savedOrder is List) {
+      for (final raw in savedOrder) {
+        final key = raw.toString();
+
+        if (used.contains(key)) continue;
+
+        if (key.startsWith('folder:')) {
+          final item = folderMap[key.substring(7)];
+
+          if (item != null) {
+            used.add(key);
+            result.add({
+              'type': 'folder',
+              'data': item,
+            });
+          }
+        } else if (key.startsWith('note:')) {
+          final item = noteMap[key.substring(5)];
+
+          if (item != null) {
+            used.add(key);
+            result.add({
+              'type': 'note',
+              'data': item,
+            });
+          }
+        }
+      }
     }
-  }
 
-  for (final entry in noteMap.entries) {
-    final key = 'note:${entry.key}';
+    // Sırası kaydedilmemiş yeni öğeler listenin sonuna eklenir.
+    for (final entry in folderMap.entries) {
+      final key = 'folder:${entry.key}';
 
-    if (used.add(key)) {
-      result.add({
-        'type': 'note',
-        'data': entry.value,
-      });
+      if (used.add(key)) {
+        result.add({
+          'type': 'folder',
+          'data': entry.value,
+        });
+      }
     }
+
+    for (final entry in noteMap.entries) {
+      final key = 'note:${entry.key}';
+
+      if (used.add(key)) {
+        result.add({
+          'type': 'note',
+          'data': entry.value,
+        });
+      }
+    }
+
+    return result;
   }
 
-  return result;
-}
+  Future<void> reorderItems(int oldIndex, int newIndex) async {
+    final items = orderedItems;
 
+    final pinnedOrder =
+        (currentFolder['pinnedOrder'] as List?) ?? [];
 
-Future<void> reorderItems(int oldIndex, int newIndex) async {
-  final items = orderedItems;
+    final pinnedKeys = pinnedOrder.map((e) => e.toString()).toSet();
 
-  if (oldIndex < 0 || oldIndex >= items.length) return;
+    final pinnedCount = items.where((entry) {
+      final type = entry['type'];
+      final data = entry['data'] as Map<String, dynamic>;
+      return pinnedKeys.contains('$type:${data['id']}');
+    }).length;
 
-  if (newIndex > oldIndex) {
-    newIndex--;
+    // Pinli öğeler sürüklenerek sıralanamaz.
+    if (oldIndex < pinnedCount ||
+        oldIndex < 0 ||
+        oldIndex >= items.length) {
+      return;
+    }
+
+    if (newIndex > oldIndex) {
+      newIndex--;
+    }
+
+    // Normal öğeler pinli alanın üzerine taşınamaz.
+    if (newIndex < pinnedCount) {
+      newIndex = pinnedCount;
+    }
+
+    if (newIndex >= items.length) {
+      newIndex = items.length - 1;
+    }
+
+    final movedItem = items.removeAt(oldIndex);
+    items.insert(newIndex, movedItem);
+
+    final itemOrder = items.skip(pinnedCount).map((item) {
+      final type = item['type'];
+      final data = item['data'] as Map<String, dynamic>;
+
+      return '$type:${data['id']}';
+    }).toList();
+
+    setState(() {
+      currentFolder['itemOrder'] = itemOrder;
+    });
+
+    await saveFolders();
   }
-
-  if (newIndex < 0) newIndex = 0;
-  if (newIndex >= items.length) {
-    newIndex = items.length - 1;
-  }
-
-  final movedItem = items.removeAt(oldIndex);
-  items.insert(newIndex, movedItem);
-
-  final itemOrder = items.map((item) {
-    final type = item['type'];
-    final data = item['data'] as Map<String, dynamic>;
-
-    return '$type:${data['id']}';
-  }).toList();
-
-  setState(() {
-    currentFolder['itemOrder'] = itemOrder;
-  });
-
-  await saveFolders();
-}
 
 
   void goBack() {
