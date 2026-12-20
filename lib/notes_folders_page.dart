@@ -510,6 +510,86 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
   }
 
   
+List<Map<String, dynamic>> get orderedItems {
+  final folder = currentFolder;
+  final folders = folder['folders'] as List;
+  final notes = folder['notes'] as List;
+
+  final folderMap = <String, Map<String, dynamic>>{};
+  final noteMap = <String, Map<String, dynamic>>{};
+
+  for (final raw in folders) {
+    final item = raw as Map<String, dynamic>;
+    folderMap[item['id'].toString()] = item;
+  }
+
+  for (final raw in notes) {
+    final item = raw as Map<String, dynamic>;
+    noteMap[item['id'].toString()] = item;
+  }
+
+  final result = <Map<String, dynamic>>[];
+  final used = <String>{};
+
+  final savedOrder = folder['itemOrder'];
+
+  if (savedOrder is List) {
+    for (final raw in savedOrder) {
+      final key = raw.toString();
+
+      if (!used.add(key)) continue;
+
+      if (key.startsWith('folder:')) {
+        final id = key.substring(7);
+        final item = folderMap[id];
+
+        if (item != null) {
+          result.add({
+            'type': 'folder',
+            'data': item,
+          });
+        }
+      } else if (key.startsWith('note:')) {
+        final id = key.substring(5);
+        final item = noteMap[id];
+
+        if (item != null) {
+          result.add({
+            'type': 'note',
+            'data': item,
+          });
+        }
+      }
+    }
+  }
+
+  // Yeni eklenen veya eski kayıtlarda sırası bulunmayan öğeler
+  // listenin sonuna eklenir.
+  for (final entry in folderMap.entries) {
+    final key = 'folder:${entry.key}';
+
+    if (used.add(key)) {
+      result.add({
+        'type': 'folder',
+        'data': entry.value,
+      });
+    }
+  }
+
+  for (final entry in noteMap.entries) {
+    final key = 'note:${entry.key}';
+
+    if (used.add(key)) {
+      result.add({
+        'type': 'note',
+        'data': entry.value,
+      });
+    }
+  }
+
+  return result;
+}
+
 Future<void> reorderItems(int oldIndex, int newIndex) async {
   final folder = currentFolder;
   final folders = folder['folders'] as List;
