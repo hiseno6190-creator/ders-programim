@@ -1,5 +1,6 @@
 
 import 'dart:io';
+import 'dart:convert';
 import 'app_info_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -23,8 +24,15 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   Directory? rootDirectory;
   Directory? currentDirectory;
   List<FileSystemEntity> entries = [];
-  bool loading = true;
+  List<String> entriesStatePinned = [];
 
+static const String stateFileName =
+    '.personal_files_state.json';
+  bool loading = true;
+List<String> entriesStatePinned = [];
+
+static const String stateFileName =
+    '.personal_files_state.json';
   @override
   void initState() {
     super.initState();
@@ -690,15 +698,27 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                                 Icons.folder,
                                 color: Colors.amber,
                               ),
-                              title: Text(
-                                name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.black,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                              title: Row(
+  children: [
+    Expanded(
+      child: Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Colors.black,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+    if (isPinned(entry))
+      const Icon(
+        Icons.push_pin,
+        color: Colors.red,
+        size: 18,
+      ),
+  ],
+),
                               trailing: Row(
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -714,11 +734,15 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   }
 },
       itemBuilder: (context) => [
-        PopupMenuItem(
+        
+  PopupMenuItem(
   value: isPinned(entry) ? 'unpin' : 'pin',
   child: Row(
     children: [
-      const Icon(Icons.push_pin, color: Colors.red),
+      const Icon(
+        Icons.push_pin,
+        color: Colors.red,
+      ),
       const SizedBox(width: 10),
       Text(
         isPinned(entry)
@@ -728,20 +752,6 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     ],
   ),
 ),
-  PopupMenuItem(
-    value: isPinned(entry) ? 'unpin' : 'pin',
-    child: Row(
-      children: [
-        const Icon(Icons.push_pin, color: Colors.red),
-        const SizedBox(width: 10),
-        Text(
-          isPinned(entry)
-              ? 'Sabitlemeyi kaldır'
-              : 'Sabitle',
-        ),
-      ],
-    ),
-  ),
   const PopupMenuItem(
     value: 'rename',
     child: Row(
