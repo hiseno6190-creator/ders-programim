@@ -1051,6 +1051,7 @@ final items = orderedItems;
           'Yeni not simgesine dokunarak not ekleyebilirsiniz.',
           'Klasörlerin içinde yeni klasörler ve notlar oluşturabilirsiniz.',
           'Notları ve klasörleri başka klasörlere taşıyabilirsiniz.',
+          'Not ve klasörlerinizi, menüdeki Sabitle seçeneğiyle listenin en üstüne sabitleyebilirsiniz.',
           'Öğenin menüsünden yeniden adlandırma ve silme işlemlerini yapabilirsiniz.',
           'Sıralamayı değiştirmek için öğenin üzerine basılı tutup yukarı veya aşağı sürükleyebilirsiniz.',
         ],
