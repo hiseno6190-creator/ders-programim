@@ -907,23 +907,26 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            onTap: () => openFile(entry),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (value) {
-                                
-if (value == 'open') {
-  openFile(entry);
-} else if (value == 'rename') {
-  renameFile(entry);
-} else if (value == 'share') {
-  shareFile(entry);
-} else if (value == 'move') {
-  moveFile(entry);
-} else if (value == 'delete') {
-  deleteFile(entry);
-}
-
-                              },
+                            return ListTile(
+  leading: Icon(fileIcon(name)),
+  title: Row(
+    children: [
+      Expanded(
+        child: Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (isPinned(entry))
+        const Icon(
+          Icons.push_pin,
+          color: Colors.red,
+          size: 18,
+        ),
+    ],
+  ),
+  onTap: () => openFile(entry),
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
                                   value: 'open',
