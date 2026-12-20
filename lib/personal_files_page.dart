@@ -405,27 +405,39 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     final folders = getAllFolders();
 
     final destinationPath = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: const Text('Taşınacak klasörü seçin'),
-        children: folders.map((folder) {
-          return SimpleDialogOption(
-            onPressed: () {
-              Navigator.pop(dialogContext, folder.path);
-            },
-            child: Row(
-              children: [
-                const Icon(Icons.folder_outlined),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(folderDisplayName(folder)),
-                ),
-              ],
+  context: context,
+  builder: (dialogContext) => AlertDialog(
+    title: const Text('Taşınacak Klasörü Seç'),
+    content: SizedBox(
+      width: double.maxFinite,
+      height: 350,
+      child: ListView.builder(
+        itemCount: folders.length,
+        itemBuilder: (context, index) {
+          final folder = folders[index];
+
+          return ListTile(
+            leading: const Icon(
+              Icons.folder_outlined,
+              color: Color(0xFF1976D2),
+            ),
+            title: Text(folderDisplayName(folder)),
+            onTap: () => Navigator.pop(
+              dialogContext,
+              folder.path,
             ),
           );
-        }).toList(),
+        },
       ),
-    );
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(dialogContext),
+        child: const Text('Vazgeç'),
+      ),
+    ],
+  ),
+);
 
     if (destinationPath == null) return;
 
@@ -642,19 +654,12 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
 
                         
                         if (entry is Directory) {
-                          return Container(
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Colors.blue,
-                                width: 2,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: ListTile(
+                          return Card(
+  margin: const EdgeInsets.symmetric(
+    horizontal: 12,
+    vertical: 5,
+  ),
+  child: ListTile(
                               leading: const Icon(
                                 Icons.folder,
                                 color: Colors.amber,
