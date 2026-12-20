@@ -927,7 +927,24 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     ],
   ),
   onTap: () => openFile(entry),
-                              itemBuilder: (context) => const [
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+  value: isPinned(entry) ? 'unpin' : 'pin',
+  child: Row(
+    children: [
+      const Icon(
+        Icons.push_pin,
+        color: Colors.red,
+      ),
+      const SizedBox(width: 10),
+      Text(
+        isPinned(entry)
+            ? 'Sabitlemeyi kaldır'
+            : 'Sabitle',
+      ),
+    ],
+  ),
+),
                                 PopupMenuItem(
                                   value: 'open',
                                   child: Text('Aç'),
