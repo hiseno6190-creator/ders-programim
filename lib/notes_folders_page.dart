@@ -104,6 +104,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     await prefs.setString(storageKey, jsonEncode(root));
   }
 
+  
   Map<String, dynamic>? findFolder(
     Map<String, dynamic> node,
     String id,
@@ -112,7 +113,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
 
     for (final folder in node['folders'] as List) {
       final found = findFolder(
-        Map<String, dynamic>.from(folder),
+        folder as Map<String, dynamic>,
         id,
       );
 
@@ -121,6 +122,7 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
 
     return null;
   }
+
 
   Map<String, dynamic> get currentFolder {
     Map<String, dynamic> current = root;
