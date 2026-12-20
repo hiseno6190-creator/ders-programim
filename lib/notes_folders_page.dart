@@ -685,6 +685,59 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
   }
 
 
+  bool isItemPinned(Map<String, dynamic> item, bool isFolder) {
+    final type = isFolder ? 'folder' : 'note';
+    final key = '$type:${item['id']}';
+    final pinnedOrder = currentFolder['pinnedOrder'];
+
+    return pinnedOrder is List &&
+        pinnedOrder.map((e) => e.toString()).contains(key);
+  }
+
+  Future<void> togglePin(
+    Map<String, dynamic> item,
+    bool isFolder,
+  ) async {
+    final type = isFolder ? 'folder' : 'note';
+    final key = '$type:${item['id']}';
+
+    final folder = currentFolder;
+
+    final pinnedOrder = (folder['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    final itemOrder = (folder['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    if (pinnedOrder.contains(key)) {
+      // Sabitleme kaldırılırsa normal listenin en başına gelir.
+      pinnedOrder.remove(key);
+      itemOrder.remove(key);
+      itemOrder.insert(0, key);
+    } else {
+      // Yeni sabitlenen öğe mevcut sabitlerin arkasına eklenir.
+      itemOrder.remove(key);
+      pinnedOrder.add(key);
+    }
+
+    setState(() {
+      folder['pinnedOrder'] = pinnedOrder;
+      folder['itemOrder'] = itemOrder;
+    });
+
+    await saveFolders();
+
+    message(
+      pinnedOrder.contains(key)
+          ? 'Öğe sabitlendi.'
+          : 'Sabitleme kaldırıldı.',
+    );
+  }
+
   void goBack() {
     if (folderPath.isNotEmpty) {
       setState(() => folderPath.removeLast());
