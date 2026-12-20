@@ -644,20 +644,26 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final folder = currentFolder;
-    final folders = folder['folders'] as List;
-    final notes = folder['notes'] as List;
+    
+final folder = currentFolder;
+final folders = folder['folders'] as List;
+final notes = folder['notes'] as List;
 
-    final items = <Map<String, dynamic>>[
-      ...folders.map((item) => {
-            'type': 'folder',
-            'data': Map<String, dynamic>.from(item),
-          }),
-      ...notes.map((item) => {
-            'type': 'note',
-            'data': Map<String, dynamic>.from(item),
-          }),
-    ];
+final items = <Map<String, dynamic>>[
+  ...folders.map(
+    (item) => {
+      'type': 'folder',
+      'data': item as Map<String, dynamic>,
+    },
+  ),
+  ...notes.map(
+    (item) => {
+      'type': 'note',
+      'data': item as Map<String, dynamic>,
+    },
+  ),
+];
+
 
     return Scaffold(
       appBar: AppBar(
