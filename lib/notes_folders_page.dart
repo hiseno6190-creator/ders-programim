@@ -771,12 +771,27 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     return Card(
       key: ValueKey('${isFolder ? 'folder' : 'note'}_${item['id']}'),
       child: ListTile(
-        leading: Icon(
-          isFolder ? Icons.folder : Icons.description_outlined,
-          color: isFolder
-              ? const Color(0xFF1976D2)
-              : Colors.green,
-        ),
+
+leading: Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Icon(
+      isFolder ? Icons.folder : Icons.description_outlined,
+      color: isFolder
+          ? const Color(0xFF1976D2)
+          : Colors.green,
+    ),
+    if (isItemPinned(item, isFolder)) ...[
+      const SizedBox(width: 8),
+      const Icon(
+        Icons.push_pin,
+        color: Colors.red,
+        size: 21,
+      ),
+    ],
+  ],
+),
+
         title: Text(
           name,
           style: const TextStyle(fontWeight: FontWeight.bold),
