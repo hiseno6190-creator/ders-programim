@@ -19,26 +19,131 @@ class PersonalFilesPage extends StatefulWidget {
   @override
   State<PersonalFilesPage> createState() => _PersonalFilesPageState();
 }
-
 class _PersonalFilesPageState extends State<PersonalFilesPage> {
   Directory? rootDirectory;
   Directory? currentDirectory;
   List<FileSystemEntity> entries = [];
   List<String> entriesStatePinned = [];
 
-static const String stateFileName =
-    '.personal_files_state.json';
-  bool loading = true;
-List<String> entriesStatePinned = [];
+  static const String stateFileName =
+      '.personal_files_state.json';
 
-static const String stateFileName =
-    '.personal_files_state.json';
+  bool loading = true;
+
   @override
   void initState() {
     super.initState();
     initializeStorage();
   }
+  String itemKey(FileSystemEntity entry) {
+    final name = entry.uri.pathSegments
+        .where((part) => part.isNotEmpty)
+        .last;
 
+    return entry is Directory
+        ? 'folder:$name'
+        : 'file:$name';
+  }
+
+  Future<Map<String, dynamic>> loadFolderState(
+    Directory directory,
+  ) async {
+    final stateFile = File(
+      '${directory.path}/$stateFileName',
+    );
+
+    if (!await stateFile.exists()) {
+      return {
+        'pinnedOrder': <String>[],
+        'itemOrder': <String>[],
+      };
+    }
+
+    try {
+      final decoded = jsonDecode(
+        await stateFile.readAsString(),
+      );
+
+      if (decoded is Map) {
+        return {
+          'pinnedOrder':
+              (decoded['pinnedOrder'] as List? ?? [])
+                  .map((item) => item.toString())
+                  .toList(),
+          'itemOrder':
+              (decoded['itemOrder'] as List? ?? [])
+                  .map((item) => item.toString())
+                  .toList(),
+        };
+      }
+    } catch (_) {}
+
+    return {
+      'pinnedOrder': <String>[],
+      'itemOrder': <String>[],
+    };
+  }
+
+  Future<void> saveFolderState(
+    Directory directory,
+    Map<String, dynamic> state,
+  ) async {
+    final stateFile = File(
+      '${directory.path}/$stateFileName',
+    );
+
+    await stateFile.writeAsString(
+      jsonEncode(state),
+      flush: true,
+    );
+  }
+
+  bool isPinned(FileSystemEntity entry) {
+    return entriesStatePinned.contains(itemKey(entry));
+  }
+
+  Future<void> togglePin(FileSystemEntity entry) async {
+    if (currentDirectory == null) return;
+
+    final state = await loadFolderState(
+      currentDirectory!,
+    );
+
+    final pinnedOrder =
+        (state['pinnedOrder'] as List).cast<String>();
+
+    final itemOrder =
+        (state['itemOrder'] as List).cast<String>();
+
+    final key = itemKey(entry);
+
+    if (pinnedOrder.contains(key)) {
+      pinnedOrder.remove(key);
+      itemOrder.remove(key);
+      itemOrder.insert(0, key);
+    } else {
+      itemOrder.remove(key);
+      pinnedOrder.add(key);
+    }
+
+    state['pinnedOrder'] = pinnedOrder;
+    state['itemOrder'] = itemOrder;
+
+    await saveFolderState(
+      currentDirectory!,
+      state,
+    );
+
+    await refreshFiles();
+
+    if (!mounted) return;
+
+    showMessage(
+      pinnedOrder.contains(key)
+          ? 'Öğe sabitlendi.'
+          : 'Sabitleme kaldırıldı.',
+    );
+  }
   Future<void> initializeStorage() async {
     final appDirectory = await getApplicationDocumentsDirectory();
 
