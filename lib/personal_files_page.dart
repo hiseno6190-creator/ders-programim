@@ -890,84 +890,79 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                           );
                         }
 
+                        
                         if (entry is File) {
                           return ListTile(
                             leading: Icon(fileIcon(name)),
-                            if (isPinned(entry))
-  const Padding(
-    padding: EdgeInsets.only(bottom: 4),
-    child: Icon(
-      Icons.push_pin,
-      color: Colors.red,
-      size: 17,
-    ),
-  ),
-                            title: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isPinned(entry))
+                                  const Icon(
+                                    Icons.push_pin,
+                                    color: Colors.red,
+                                    size: 18,
+                                  ),
+                              ],
                             ),
-                            return ListTile(
-  leading: Icon(fileIcon(name)),
-  title: Row(
-    children: [
-      Expanded(
-        child: Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-      if (isPinned(entry))
-        const Icon(
-          Icons.push_pin,
-          color: Colors.red,
-          size: 18,
-        ),
-    ],
-  ),
-  onTap: () => openFile(entry),
+                            onTap: () => openFile(entry),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (value) {
+                                if (value == 'pin' || value == 'unpin') {
+                                  togglePin(entry);
+                                } else if (value == 'open') {
+                                  openFile(entry);
+                                } else if (value == 'rename') {
+                                  renameFile(entry);
+                                } else if (value == 'share') {
+                                  shareFile(entry);
+                                } else if (value == 'move') {
+                                  moveFile(entry);
+                                } else if (value == 'delete') {
+                                  deleteFile(entry);
+                                }
+                              },
                               itemBuilder: (context) => [
                                 PopupMenuItem(
-  value: isPinned(entry) ? 'unpin' : 'pin',
-  child: Row(
-    children: [
-      const Icon(
-        Icons.push_pin,
-        color: Colors.red,
-      ),
-      const SizedBox(width: 10),
-      Text(
-        isPinned(entry)
-            ? 'Sabitlemeyi kaldır'
-            : 'Sabitle',
-      ),
-    ],
-  ),
-),
-                                PopupMenuItem(
+                                  value: isPinned(entry) ? 'unpin' : 'pin',
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.push_pin,
+                                        color: Colors.red,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        isPinned(entry)
+                                            ? 'Sabitlemeyi kaldır'
+                                            : 'Sabitle',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const PopupMenuItem(
                                   value: 'open',
                                   child: Text('Aç'),
                                 ),
-                                PopupMenuItem(
-  value: 'rename',
-  child: Row(
-    children: [
-      Icon(Icons.edit_outlined),
-      SizedBox(width: 10),
-      Text('Dosya adını değiştir'),
-    ],
-  ),
-),
-                                PopupMenuItem(
+                                const PopupMenuItem(
+                                  value: 'rename',
+                                  child: Text('Dosya adını değiştir'),
+                                ),
+                                const PopupMenuItem(
                                   value: 'share',
                                   child: Text('Paylaş'),
                                 ),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                   value: 'move',
                                   child: Text('Başka klasöre taşı'),
                                 ),
-                                PopupMenuItem(
+                                const PopupMenuItem(
                                   value: 'delete',
                                   child: Text('Sil'),
                                 ),
@@ -975,6 +970,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                             ),
                           );
                         }
+
 
                         return const SizedBox.shrink();
                       },
