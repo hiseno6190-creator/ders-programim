@@ -809,23 +809,27 @@ leading: Row(
           }
         },
         trailing: PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'rename') {
-              if (isFolder) {
-                renameFolder(item);
-              } else {
-                renameNote(item);
-              }
-            } else if (value == 'move') {
-              moveItem(item: item, isFolder: isFolder);
-            } else if (value == 'delete') {
-              if (isFolder) {
-                deleteFolder(item);
-              } else {
-                deleteNote(item);
-              }
-            }
-          },
+          
+onSelected: (value) {
+  if (value == 'rename') {
+    if (isFolder) {
+      renameFolder(item);
+    } else {
+      renameNote(item);
+    }
+  } else if (value == 'move') {
+    moveItem(item: item, isFolder: isFolder);
+  } else if (value == 'delete') {
+    if (isFolder) {
+      deleteFolder(item);
+    } else {
+      deleteNote(item);
+    }
+  } else if (value == 'pin' || value == 'unpin') {
+    togglePin(item, isFolder);
+  }
+},
+
           itemBuilder: (context) => const [
             PopupMenuItem(
               value: 'rename',
