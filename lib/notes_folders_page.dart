@@ -81,6 +81,11 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     return {
       'id': data['id']?.toString() ?? id,
       'name': data['name']?.toString() ?? 'Klasör',
+      'itemOrder': data['itemOrder'] is List
+    ? (data['itemOrder'] as List)
+        .map((item) => item.toString())
+        .toList()
+    : <String>[],
       'folders': folders
           .whereType<Map>()
           .map((item) => normalizeNode(
