@@ -214,89 +214,128 @@ class _NotesFoldersPageState extends State<NotesFoldersPage> {
     await saveFolders();
   }
 
-  Future<void> editNote({Map<String, dynamic>? note}) async {
-    final titleController = TextEditingController(
-      text: note?['title'] as String? ?? '',
-    );
+  
+Future<void> editNote({Map<String, dynamic>? note}) async {
+  final titleController = TextEditingController(
+    text: note?['title'] as String? ?? '',
+  );
 
-    final contentController = TextEditingController(
-      text: note?['content'] as String? ?? '',
-    );
+  final contentController = TextEditingController(
+    text: note?['content'] as String? ?? '',
+  );
 
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(note == null ? 'Yeni Not' : 'Notu Düzenle'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Not başlığı',
-                  border: OutlineInputBorder(),
-                ),
+  final targetFolder = currentFolder;
+
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(note == null ? 'Yeni Not' : 'Notu Düzenle'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(
+                labelText: 'Not başlığı',
+                border: OutlineInputBorder(),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: contentController,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                  labelText: 'Not içeriği',
-                  alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
-                ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: contentController,
+              minLines: 5,
+              maxLines: 12,
+              decoration: const InputDecoration(
+                labelText: 'Not içeriği',
+                alignLabelWithHint: true,
+                border: OutlineInputBorder(),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (titleController.text.trim().isEmpty) {
-                message('Not başlığı boş bırakılamaz.');
-                return;
-              }
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Kaydet'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (titleController.text.trim().isEmpty) {
+              message('Not başlığı boş bırakılamaz.');
+              return;
+            }
+            Navigator.pop(dialogContext, true);
+          },
+          child: const Text('Kaydet'),
+        ),
+      ],
+    ),
+  );
+
+  if (saved == true) {
+    final notes = List<Map<String, dynamic>>.from(
+      targetFolder['notes'] as List,
     );
 
-    if (saved == true) {
-      final notes = currentFolder['notes'] as List;
+    final noteId = note?['id']?.toString() ?? newId();
 
-      setState(() {
-        final data = {
-          'id': note?['id'] ?? newId(),
-          'title': titleController.text.trim(),
-          'content': contentController.text.trim(),
-        };
+    final data = <String, dynamic>{
+      'id': noteId,
+      'title': titleController.text.trim(),
+      'content': contentController.text.trim(),
+    };
 
-        if (note == null) {
-          notes.add(data);
-        } else {
-          final index = notes.indexWhere(
-            (item) => item['id'] == note['id'],
-          );
-          if (index >= 0) notes[index] = data;
-        }
-      });
+    if (note == null) {
+      notes.add(data);
+    } else {
+      final index = notes.indexWhere(
+        (item) => item['id'].toString() == noteId,
+      );
 
-      await saveFolders();
+      if (index >= 0) {
+        notes[index] = data;
+      }
     }
 
-    titleController.dispose();
-    contentController.dispose();
+    final itemOrder = (targetFolder['itemOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    final pinnedOrder = (targetFolder['pinnedOrder'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        <String>[];
+
+    final key = 'note:$noteId';
+
+    itemOrder.remove(key);
+
+    if (!pinnedOrder.contains(key)) {
+      itemOrder.add(key);
+    }
+
+    setState(() {
+      targetFolder['notes'] = notes;
+      targetFolder['itemOrder'] = itemOrder;
+      targetFolder['pinnedOrder'] = pinnedOrder;
+    });
+
+    await saveFolders();
+
+    message(
+      note == null
+          ? 'Yeni not kaydedildi.'
+          : 'Not güncellendi.',
+    );
   }
+
+  titleController.dispose();
+  contentController.dispose();
+}
+
 
   Future<void> renameFolder(Map<String, dynamic> folder) async {
     final name = await askName(
