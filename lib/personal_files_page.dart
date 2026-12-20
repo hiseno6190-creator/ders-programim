@@ -237,6 +237,56 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   });
 }
 
+  Future<void> reorderItems(int oldIndex, int newIndex) async {
+    if (currentDirectory == null) return;
+
+    final items = List<FileSystemEntity>.from(entries);
+
+    final pinnedCount = items.where((entry) {
+      return entriesStatePinned.contains(itemKey(entry));
+    }).length;
+
+    // Sabitlenmiş öğeler sürüklenerek sıralanmaz.
+    if (oldIndex < pinnedCount ||
+        oldIndex < 0 ||
+        oldIndex >= items.length) {
+      return;
+    }
+
+    if (newIndex > oldIndex) {
+      newIndex--;
+    }
+
+    // Normal öğeler sabitlenmiş öğelerin üzerine taşınamaz.
+    if (newIndex < pinnedCount) {
+      newIndex = pinnedCount;
+    }
+
+    if (newIndex >= items.length) {
+      newIndex = items.length - 1;
+    }
+
+    if (oldIndex == newIndex) return;
+
+    final movedItem = items.removeAt(oldIndex);
+    items.insert(newIndex, movedItem);
+
+    final state = await loadFolderState(currentDirectory!);
+
+    state['itemOrder'] = items
+        .skip(pinnedCount)
+        .map((entry) => itemKey(entry))
+        .toList();
+
+    await saveFolderState(currentDirectory!, state);
+
+    if (!mounted) return;
+
+    setState(() {
+      entries = items;
+    });
+  }
+
   Future<void> importFiles() async {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -794,11 +844,15 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                         ),
                       ],
                     )
-                  : ListView.builder(
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) {
-                        final entry = entries[index];
-                        final name = entry.path
+                  
+: ReorderableListView.builder(
+    padding: const EdgeInsets.only(bottom: 8),
+    buildDefaultDragHandles: true,
+    itemCount: entries.length,
+    onReorder: reorderItems,
+    itemBuilder: (context, index) {
+    final entry = entries[index];
+    final name = entry.path
     .split(Platform.pathSeparator)
     .where((part) => part.isNotEmpty)
     .last;
@@ -806,6 +860,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                         
                         if (entry is Directory) {
                           return Card(
+                            key: ValueKey(entry.path),
   margin: const EdgeInsets.symmetric(
     horizontal: 12,
     vertical: 5,
@@ -905,7 +960,11 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
                         
                         if (entry is File) {
                           return ListTile(
-                            leading: Icon(fileIcon(name)),
+                            key: ValueKey(entry.path),
+                            leading: Icon(
+                            fileIcon(name),
+                            color: Colors.amber,
+                            ),
                             title: Row(
                               children: [
                                 Expanded(
