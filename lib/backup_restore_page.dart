@@ -11,10 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class BackupRestorePage extends StatefulWidget {
   final Future<void> Function()? onRestored;
+  final ValueChanged<int>? onNavigationSelected;
 
   const BackupRestorePage({
     super.key,
     this.onRestored,
+    this.onNavigationSelected,
   });
 
   @override
