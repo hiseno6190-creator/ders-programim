@@ -1,5 +1,6 @@
 import 'notes_folders_page.dart';
 import 'backup_restore_page.dart';
+import 'app_info_dialog.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -986,8 +987,41 @@ onChanged: (v) {
         ),
         backgroundColor: const Color(0xFF1976D2),
         foregroundColor: Colors.white,
+        
         centerTitle: true,
+        actions: selectedMenu == 0
+            ? []
+            : [
+                IconButton(
+                  tooltip: 'Bu bölüm hakkında bilgi',
+                  icon: const Icon(Icons.help_outline),
+                  onPressed: () {
+                    AppInfoDialog.show(
+                      context,
+                      title: selectedMenu == 1
+                          ? 'Ayarlar Nasıl Kullanılır?'
+                          : 'Kişisel Alan Nasıl Kullanılır?',
+                      items: selectedMenu == 1
+                          ? [
+                              'Okul adı ve öğretmen adı alanlarına bilgilerinizi yazabilirsiniz. Bu bilgiler uygulamada görüntülenir.',
+                              'Yedekleme ve Geri Yükleme bölümünden uygulama verilerinizi yedekleyebilir veya daha önce aldığınız yedeği geri yükleyebilirsiniz.',
+                              'Saatler ve Bildirimler bölümünden ders saatlerini düzenleyebilir, yeni ders saatleri ekleyebilir ve bildirim tercihlerinizi belirleyebilirsiniz.',
+                              'Ders Programı ve Sınıf Ayarları bölümünden okul kademesini, lise türünü, sınıfı ve şubeyi seçebilirsiniz.',
+                              'Programa Ders Ekle düğmesiyle gün, ders saati ve ders bilgilerini seçerek programınıza ders ekleyebilirsiniz.',
+                              'Kayıtlı dersleri menülerinden düzenleyebilir veya silebilirsiniz. Yaptığınız ayarlar otomatik olarak kaydedilir.',
+                            ]
+                          : [
+                              'Kişisel Alan, kişisel dosyalarınızı ve notlarınızı bir arada yönetmenizi sağlar.',
+                              'Dosyalarım bölümünden telefonunuzdaki dosyaları uygulamaya ekleyebilir, klasörler oluşturabilir ve içeriklerinizi düzenleyebilirsiniz.',
+                              'Notlarım bölümünden notlar oluşturabilir, klasörler içinde düzenleyebilir ve önemli öğeleri sabitleyebilirsiniz.',
+                              'Dosya, klasör ve notlarınızı ilgili bölümün menüsündeki taşıma ve sıralama seçenekleriyle düzenleyebilirsiniz.',
+                            ],
+                    );
+                  },
+                ),
+              ],
       ),
+
      body: selectedMenu == 2 && showPersonalFiles
     ? PersonalFilesPage(
         onBack: () {
