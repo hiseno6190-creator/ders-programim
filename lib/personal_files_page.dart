@@ -791,7 +791,10 @@ Future<void> moveFolder(Directory folder) async {
     return;
   }
 
-  final folderName = folder.uri.pathSegments.last;
+  final folderName = folder.path
+    .split(Platform.pathSeparator)
+    .where((part) => part.isNotEmpty)
+    .last;
   final newPath = '${destination.path}$separator$folderName';
 
   final targetDirectory = Directory(newPath);
