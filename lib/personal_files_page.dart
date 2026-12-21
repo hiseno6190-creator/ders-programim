@@ -734,6 +734,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     showMessage('Dosya taşınamadı.');
   }
   }
+
 Future<void> moveFolder(Directory folder) async {
   final folders = getAllFolders();
 
@@ -791,12 +792,16 @@ Future<void> moveFolder(Directory folder) async {
   }
 
   final folderName = folder.uri.pathSegments.last;
-  final newPath =
-      '${destination.path}$separator$folderName';
+  final newPath = '${destination.path}$separator$folderName';
 
-  if (await Directory(newPath).exists() ||
-      await File(newPath).exists()) {
-    showMessage('Bu isimde bir dosya veya klasör zaten var.');
+  final targetDirectory = Directory(newPath);
+  final targetFile = File(newPath);
+
+  if (await targetDirectory.exists() ||
+      await targetFile.exists()) {
+    showMessage(
+      'Hedef klasörde "$folderName" adında bir öğe zaten var.',
+    );
     return;
   }
 
@@ -822,12 +827,13 @@ Future<void> moveFolder(Directory folder) async {
     await refreshFiles();
 
     if (!mounted) return;
-    showMessage('Klasör taşındı.');
+    showMessage('Klasör başarıyla taşındı.');
   } catch (e) {
     if (!mounted) return;
-    showMessage('Klasör taşınamadı.');
+    showMessage('Taşıma hatası: $e');
   }
 }
+
   Future<void> openFile(File file) async {
     await OpenFilex.open(file.path);
   }
