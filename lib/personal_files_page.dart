@@ -883,7 +883,13 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     ],
   ],
 ),
-                              trailing: Row(
+    title: Text(
+  name,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+),
+    
+    trailing: Row(
   mainAxisSize: MainAxisSize.min,
   children: [
     PopupMenuButton<String>(
