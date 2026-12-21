@@ -371,15 +371,52 @@ Future<void> editNote({Map<String, dynamic>? note}) async {
   }
 
   
+bool folderContainsPinnedItems(
+  Map<String, dynamic> folder,
+) {
+  final pinnedKeys = (folder['pinnedOrder'] as List?)
+          ?.map((e) => e.toString())
+          .toSet() ??
+      <String>{};
+
+  for (final item in folder['folders'] as List? ?? []) {
+    final child = Map<String, dynamic>.from(item);
+    final key = 'folder:${child['id']}';
+
+    if (pinnedKeys.contains(key) ||
+        folderContainsPinnedItems(child)) {
+      return true;
+    }
+  }
+
+  for (final item in folder['notes'] as List? ?? []) {
+    final note = Map<String, dynamic>.from(item);
+    final key = 'note:${note['id']}';
+
+    if (pinnedKeys.contains(key)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+
 Future<void> deleteFolder(Map<String, dynamic> folder) async {
   final pinned = isItemPinned(folder, true);
+  final containsPinned = folderContainsPinnedItems(folder);
+
   final key = 'folder:${folder['id']}';
 
-  final confirm = pinned
+  final confirm = (pinned || containsPinned)
       ? await confirmPinnedDelete(
-          'Sabitlenmiş klasörü sil',
-          '"${folder['name']}" klasörü ve içindeki tüm notlar '
-              've alt klasörler kalıcı olarak silinecek.',
+          'Sabitlenmiş öğe içeren klasörü sil',
+          containsPinned
+              ? '"${folder['name']}" klasörünün içinde '
+                  'sabitlenmiş not veya alt klasörler bulunuyor. '
+                  'Klasör ve bütün içeriği kalıcı olarak silinecek.'
+              : '"${folder['name']}" klasörü sabitlenmiş. '
+                  'Klasör ve bütün içeriği kalıcı olarak silinecek.',
         )
       : await confirmDelete(
           'Klasör silinsin mi?',
@@ -415,6 +452,7 @@ Future<void> deleteFolder(Map<String, dynamic> folder) async {
 
   await saveFolders();
 }
+
 
 Future<void> deleteNote(Map<String, dynamic> note) async {
   final pinned = isItemPinned(note, false);
