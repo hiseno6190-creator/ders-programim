@@ -922,7 +922,7 @@ leading: Row(
     Icon(
       isFolder ? Icons.folder : Icons.description_outlined,
       color: isFolder
-          ? const Color(0xFF1976D2)
+          ? Colors.lightGreenAccent
           : Colors.amber,
     ),
     if (isItemPinned(item, isFolder)) ...[
