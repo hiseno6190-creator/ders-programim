@@ -786,6 +786,50 @@ try {
           ),
         ],
       ),
+            bottomNavigationBar: NavigationBar(
+        selectedIndex: 1,
+        onDestinationSelected: (index) {
+          widget.onNavigationSelected?.call(index);
+        },
+        indicatorColor: const Color(0xFFE3F2FD),
+        labelTextStyle:
+            WidgetStateProperty.resolveWith<TextStyle?>(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF1976D2)
+                : Colors.grey,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.bold
+                : FontWeight.normal,
+          ),
+        ),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined, color: Colors.grey),
+            selectedIcon: Icon(
+              Icons.home,
+              color: Color(0xFF1976D2),
+            ),
+            label: 'Ana sayfa',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined, color: Colors.grey),
+            selectedIcon: Icon(
+              Icons.settings,
+              color: Color(0xFF1976D2),
+            ),
+            label: 'Ayarlar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_open_outlined, color: Colors.grey),
+            selectedIcon: Icon(
+              Icons.folder,
+              color: Color(0xFF1976D2),
+            ),
+            label: 'Kişisel alan',
+          ),
+        ],
+      ),
     );
   }
 }
