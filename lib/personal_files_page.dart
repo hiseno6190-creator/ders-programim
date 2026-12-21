@@ -944,7 +944,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   ),
 ],
     ),
-    const Icon(Icons.chevron_right),
+    
   ],
 ),
                               onTap: () async {
