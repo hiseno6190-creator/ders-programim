@@ -1084,15 +1084,18 @@ final items = orderedItems;
       AppInfoDialog.show(
         context,
         title: 'Notlarım Nasıl Kullanılır?',
+        
         items: [
           'Yeni klasör simgesine dokunarak klasör oluşturabilirsiniz.',
-          'Yeni not simgesine dokunarak not ekleyebilirsiniz.',
+          'Yeni not simgesine dokunarak başlıklı ve içerikli not ekleyebilirsiniz.',
           'Klasörlerin içinde yeni klasörler ve notlar oluşturabilirsiniz.',
           'Notları ve klasörleri başka klasörlere taşıyabilirsiniz.',
-          'Not ve klasörlerinizi, menüdeki Sabitle seçeneğiyle listenin en üstüne sabitleyebilirsiniz.',
-          'Öğenin menüsünden yeniden adlandırma ve silme işlemlerini yapabilirsiniz.',
-          'Sıralamayı değiştirmek için öğenin üzerine basılı tutup yukarı veya aşağı sürükleyebilirsiniz.',
+          'Not ve klasörlerinizi menüdeki Sabitle seçeneğiyle listenin en üstüne alabilirsiniz.',
+          'Öğelerin menüsünden yeniden adlandırma ve silme işlemlerini yapabilirsiniz.',
+          'Sabitlenmiş bir öğeyi silerken ayrıca silme onayı vermeniz gerekir.',
+          'Öğeleri basılı tutup sürükleyerek sıralayabilirsiniz.',
         ],
+
       );
     },
     icon: const Icon(Icons.help_outline),
