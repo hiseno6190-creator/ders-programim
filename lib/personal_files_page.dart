@@ -1076,7 +1076,7 @@ Future<bool> confirmPinnedDelete(
         context,
         title: 'Dosyalarım Nasıl Kullanılır?',
         
-        items: [
+                items: [
           'Klasör oluştur simgesine dokunarak yeni klasör oluşturabilirsiniz.',
           'Dosya yükle simgesiyle telefonunuzdan dosya seçebilirsiniz.',
           'Klasörlerin içine girerek alt klasörler oluşturabilir ve dosyalarınızı düzenleyebilirsiniz.',
