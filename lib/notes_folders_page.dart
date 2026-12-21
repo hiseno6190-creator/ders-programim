@@ -922,8 +922,8 @@ leading: Row(
     Icon(
       isFolder ? Icons.folder : Icons.description_outlined,
       color: isFolder
-          ? Colors.amber
-          : Colors.lightGreenAccent,
+          ? Colors.yellow
+          : Colors.green,
     ),
     if (isItemPinned(item, isFolder)) ...[
       const SizedBox(width: 8),
