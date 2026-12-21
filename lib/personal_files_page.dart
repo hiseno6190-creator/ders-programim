@@ -1075,15 +1075,18 @@ Future<bool> confirmPinnedDelete(
       AppInfoDialog.show(
         context,
         title: 'Dosyalarım Nasıl Kullanılır?',
+        
         items: [
           'Klasör oluştur simgesine dokunarak yeni klasör oluşturabilirsiniz.',
           'Dosya yükle simgesiyle telefonunuzdan dosya seçebilirsiniz.',
-          'Klasörlere girerek alt klasörler oluşturabilir ve dosyalarınızı düzenleyebilirsiniz.',
-          'Dosya ve klasörleri başka klasörlere taşıyabilirsiniz.',
+          'Klasörlerin içine girerek alt klasörler oluşturabilir ve dosyalarınızı düzenleyebilirsiniz.',
+          'Dosya ve klasörleri başka klasörlere taşıyabilirsiniz. Taşıma sırasında sabitlenme özelliği korunur.',
           'Öğelerin menüsünden yeniden adlandırma, paylaşma ve silme işlemlerini yapabilirsiniz.',
           'Dosyalarınızı açmak için üzerlerine dokunabilirsiniz.',
-          'Sıralama özelliği eklendiğinde öğeleri sürükleyerek veya sıra numarası belirleyerek düzenleyebilirsiniz.',
+          'Dosya ve klasörleri basılı tutup sürükleyerek sıralayabilirsiniz.',
+          'Sabitlenmiş bir öğeyi silerken ayrıca silme onayı vermeniz gerekir.',
         ],
+
       );
     },
     icon: const Icon(Icons.help_outline),
