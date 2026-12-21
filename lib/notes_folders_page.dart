@@ -1085,7 +1085,7 @@ final items = orderedItems;
         context,
         title: 'Notlarım Nasıl Kullanılır?',
         
-        items: [
+                items: [
           'Yeni klasör simgesine dokunarak klasör oluşturabilirsiniz.',
           'Yeni not simgesine dokunarak başlıklı ve içerikli not ekleyebilirsiniz.',
           'Klasörlerin içinde yeni klasörler ve notlar oluşturabilirsiniz.',
