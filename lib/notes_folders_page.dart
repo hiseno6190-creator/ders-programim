@@ -1027,7 +1027,7 @@ final items = orderedItems;
     onPressed: addFolder,
     icon: const Icon(
       Icons.create_new_folder_rounded,
-      color: Colors.yellow,
+      color: Colors.amber,
       size: 28,
     ),
   ),
@@ -1036,7 +1036,7 @@ final items = orderedItems;
     onPressed: () => editNote(),
     icon: const Icon(
       Icons.note_add_rounded,
-      color: Colors.lightGreenAccent,
+      color: Colors.green,
       size: 28,
     ),
   ),
