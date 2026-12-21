@@ -723,7 +723,100 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     showMessage('Dosya taşınamadı.');
   }
   }
+Future<void> moveFolder(Directory folder) async {
+  final folders = getAllFolders();
 
+  final separator = Platform.pathSeparator;
+  final folderPrefix = '${folder.path}$separator';
+
+  final destinations = folders.where((item) {
+    return item.path != folder.path &&
+        !item.path.startsWith(folderPrefix);
+  }).toList();
+
+  final destinationPath = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Klasörü Taşı'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 350,
+        child: ListView.builder(
+          itemCount: destinations.length,
+          itemBuilder: (context, index) {
+            final destination = destinations[index];
+
+            return ListTile(
+              leading: const Icon(
+                Icons.folder_outlined,
+                color: Color(0xFF1976D2),
+              ),
+              title: Text(folderDisplayName(destination)),
+              onTap: () => Navigator.pop(
+                dialogContext,
+                destination.path,
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Vazgeç'),
+        ),
+      ],
+    ),
+  );
+
+  if (destinationPath == null) return;
+
+  final destination = Directory(destinationPath);
+  final source = folder.parent;
+
+  if (source.path == destination.path) {
+    showMessage('Klasör zaten bu konumda.');
+    return;
+  }
+
+  final folderName = folder.uri.pathSegments.last;
+  final newPath =
+      '${destination.path}$separator$folderName';
+
+  if (await Directory(newPath).exists() ||
+      await File(newPath).exists()) {
+    showMessage('Bu isimde bir dosya veya klasör zaten var.');
+    return;
+  }
+
+  final oldKey = itemKey(folder);
+  final sourceState = await loadFolderState(source);
+
+  final wasPinned =
+      (sourceState['pinnedOrder'] as List).contains(oldKey);
+
+  try {
+    await folder.rename(newPath);
+
+    final newFolder = Directory(newPath);
+
+    await updateMovedItemState(
+      source: source,
+      destination: destination,
+      oldKey: oldKey,
+      newKey: itemKey(newFolder),
+      wasPinned: wasPinned,
+    );
+
+    await refreshFiles();
+
+    if (!mounted) return;
+    showMessage('Klasör taşındı.');
+  } catch (e) {
+    if (!mounted) return;
+    showMessage('Klasör taşınamadı.');
+  }
+}
   Future<void> openFile(File file) async {
     await OpenFilex.open(file.path);
   }
