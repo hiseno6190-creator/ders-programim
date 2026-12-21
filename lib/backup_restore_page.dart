@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'app_info_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -651,11 +652,32 @@ try {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      
       appBar: AppBar(
         title: const Text('Yedekleme ve Geri Yükleme'),
         backgroundColor: const Color(0xFF1976D2),
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: 'Yedekleme hakkında bilgi',
+            icon: const Icon(Icons.help_outline),
+            onPressed: () {
+              AppInfoDialog.show(
+                context,
+                title: 'Yedekleme Nasıl Kullanılır?',
+                items: [
+                  'Şimdi Yedek Oluştur düğmesine dokunarak uygulama verilerinizi tek bir .dpbackup dosyasında toplayabilirsiniz.',
+                  'Oluşturulan yedek dosyasını telefonunuzda saklayabilir veya paylaşabilirsiniz.',
+                  'Yedeği geri yüklemek için Yedek Dosyasını Seç düğmesine dokunun ve daha önce oluşturduğunuz .dpbackup dosyasını seçin.',
+                  'Geri yükleme işlemi mevcut uygulama verilerinizin yerine yedekteki verileri koyar.',
+                  'Yedek dosyanızı kaybetmemek için telefon dışında güvenli bir yerde de saklamanız önerilir.',
+                ],
+              );
+            },
+          ),
+        ],
       ),
+
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
