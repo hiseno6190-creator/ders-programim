@@ -1388,9 +1388,18 @@ const Padding(
               await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => BackupRestorePage(
+                                    builder: (context) => BackupRestorePage(
                     onRestored: () async {
                       await loadData();
+                    },
+                    onNavigationSelected: (index) {
+                      Navigator.pop(context);
+
+                      setState(() {
+                        selectedMenu = index;
+                        showPersonalFiles = false;
+                        showNotesPage = false;
+                      });
                     },
                   ),
                 ),
