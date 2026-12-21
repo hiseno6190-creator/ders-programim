@@ -601,54 +601,101 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
       showMessage('Dosya adı değiştirilemedi.');
     }
   }
-  
+  Future<void> updateMovedItemState({
+  required Directory source,
+  required Directory destination,
+  required String oldKey,
+  required String newKey,
+  required bool wasPinned,
+}) async {
+  final sourceState = await loadFolderState(source);
+  final destinationState = await loadFolderState(destination);
+
+  final sourcePinned =
+      (sourceState['pinnedOrder'] as List).cast<String>();
+  final sourceOrder =
+      (sourceState['itemOrder'] as List).cast<String>();
+
+  final destinationPinned =
+      (destinationState['pinnedOrder'] as List).cast<String>();
+  final destinationOrder =
+      (destinationState['itemOrder'] as List).cast<String>();
+
+  sourcePinned.remove(oldKey);
+  sourceOrder.remove(oldKey);
+
+  destinationPinned.remove(newKey);
+  destinationOrder.remove(newKey);
+
+  if (wasPinned) {
+    destinationPinned.add(newKey);
+  } else {
+    destinationOrder.add(newKey);
+  }
+
+  sourceState['pinnedOrder'] = sourcePinned;
+  sourceState['itemOrder'] = sourceOrder;
+
+  destinationState['pinnedOrder'] = destinationPinned;
+  destinationState['itemOrder'] = destinationOrder;
+
+  await saveFolderState(source, sourceState);
+  await saveFolderState(destination, destinationState);
+  }
   Future<void> moveFile(File file) async {
-    final folders = getAllFolders();
+  final folders = getAllFolders();
 
-    final destinationPath = await showDialog<String>(
-  context: context,
-  builder: (dialogContext) => AlertDialog(
-    title: const Text('Taşınacak Klasörü Seç'),
-    content: SizedBox(
-      width: double.maxFinite,
-      height: 350,
-      child: ListView.builder(
-        itemCount: folders.length,
-        itemBuilder: (context, index) {
-          final folder = folders[index];
+  final destinationPath = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Taşınacak Klasörü Seç'),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 350,
+        child: ListView.builder(
+          itemCount: folders.length,
+          itemBuilder: (context, index) {
+            final folder = folders[index];
 
-          return ListTile(
-            leading: const Icon(
-              Icons.folder_outlined,
-              color: Color(0xFF1976D2),
-            ),
-            title: Text(folderDisplayName(folder)),
-            onTap: () => Navigator.pop(
-              dialogContext,
-              folder.path,
-            ),
-          );
-        },
+            return ListTile(
+              leading: const Icon(
+                Icons.folder_outlined,
+                color: Color(0xFF1976D2),
+              ),
+              title: Text(folderDisplayName(folder)),
+              onTap: () => Navigator.pop(
+                dialogContext,
+                folder.path,
+              ),
+            );
+          },
+        ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Vazgeç'),
+        ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(dialogContext),
-        child: const Text('Vazgeç'),
-      ),
-    ],
-  ),
-);
+  );
 
-    if (destinationPath == null) return;
+  if (destinationPath == null) return;
 
-    final destination = Directory(destinationPath);
+  final destination = Directory(destinationPath);
+  final source = file.parent;
 
-    if (file.parent.path == destination.path) {
-      showMessage('Dosya zaten bu klasörde.');
-      return;
-    }
+  if (source.path == destination.path) {
+    showMessage('Dosya zaten bu klasörde.');
+    return;
+  }
 
+  final oldKey = itemKey(file);
+  final sourceState = await loadFolderState(source);
+  final wasPinned =
+      (sourceState['pinnedOrder'] as List).contains(oldKey);
+
+  try {
     final newPath = uniqueFilePath(
       destination,
       file.uri.pathSegments.last,
@@ -657,11 +704,24 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     await file.copy(newPath);
     await file.delete();
 
+    final newFile = File(newPath);
+
+    await updateMovedItemState(
+      source: source,
+      destination: destination,
+      oldKey: oldKey,
+      newKey: itemKey(newFile),
+      wasPinned: wasPinned,
+    );
+
     await refreshFiles();
 
     if (!mounted) return;
-
     showMessage('Dosya taşındı.');
+  } catch (e) {
+    if (!mounted) return;
+    showMessage('Dosya taşınamadı.');
+  }
   }
 
   Future<void> openFile(File file) async {
