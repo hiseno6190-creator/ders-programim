@@ -6,6 +6,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'app_info_dialog.dart';
+import 'app_info_dialog.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -654,6 +655,7 @@ try {
     return Scaffold(
       
       appBar: AppBar(
+            appBar: AppBar(
         title: const Text('Yedekleme ve Geri Yükleme'),
         backgroundColor: const Color(0xFF1976D2),
         foregroundColor: Colors.white,
