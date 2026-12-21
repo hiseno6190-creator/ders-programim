@@ -469,22 +469,67 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     showMessage('Klasör yeniden adlandırıldı.');
   }
 
-  Future<void> deleteFolder(Directory folder) async {
-  final folderName =
-      folder.path.split(Platform.pathSeparator).last;
+Future<bool> folderContainsPinnedItems(
+  Directory directory,
+) async {
+  final state = await loadFolderState(directory);
 
-  final confirm = isPinned(folder)
+  final pinnedKeys =
+      (state['pinnedOrder'] as List).cast<String>().toSet();
+
+  await for (final entity in directory.list(
+    followLinks: false,
+  )) {
+    final name = entity.uri.pathSegments
+        .where((part) => part.isNotEmpty)
+        .last;
+
+    if (name == stateFileName) continue;
+
+    if (pinnedKeys.contains(itemKey(entity))) {
+      return true;
+    }
+
+    if (entity is Directory) {
+      if (await folderContainsPinnedItems(entity)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+  
+Future<void> deleteFolder(Directory folder) async {
+  final folderName = folder.path
+      .split(Platform.pathSeparator)
+      .where((part) => part.isNotEmpty)
+      .last;
+
+  final containsPinned =
+      await folderContainsPinnedItems(folder);
+
+  final needsExtraConfirmation =
+      isPinned(folder) || containsPinned;
+
+  final confirm = needsExtraConfirmation
       ? await confirmPinnedDelete(
-          'Sabitlenmiş klasörü sil',
-          '$folderName klasörü ve içindeki bütün dosyalar '
-              'kalıcı olarak silinecek.',
+          'Sabitlenmiş öğe içeren klasörü sil',
+          containsPinned
+              ? '"$folderName" klasörünün içinde sabitlenmiş '
+                  'dosya veya klasörler bulunuyor. '
+                  'Klasör ve tüm içeriği kalıcı olarak silinecek.'
+              : '"$folderName" klasörü sabitlenmiş. '
+                  'Klasör ve içindeki bütün dosyalar '
+                  'kalıcı olarak silinecek.',
         )
       : await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Klasör silinsin mi?'),
             content: Text(
-              '$folderName klasörü ve içindeki bütün dosyalar '
+              '"$folderName" klasörü ve içindeki bütün dosyalar '
               'kalıcı olarak silinecek. Emin misiniz?',
             ),
             actions: [
@@ -509,7 +554,7 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   await refreshFiles();
   showMessage('Klasör ve içeriği silindi.');
 }
-  
+
   List<Directory> getAllFolders() {
     final folders = <Directory>[];
 
