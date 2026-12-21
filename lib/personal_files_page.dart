@@ -1051,7 +1051,9 @@ Future<void> moveFolder(Directory folder) async {
   if (value == 'rename') {
     renameFolder(entry);
   } else if (value == 'pin' || value == 'unpin') {
-  togglePin(entry);
+    togglePin(entry);
+  } else if (value == 'move') {
+    moveFolder(entry);
   } else if (value == 'delete') {
     deleteFolder(entry);
   }
@@ -1085,6 +1087,16 @@ Future<void> moveFolder(Directory folder) async {
       ],
     ),
   ),
+        const PopupMenuItem(
+  value: 'move',
+  child: Row(
+    children: [
+      Icon(Icons.drive_file_move_outline),
+      SizedBox(width: 10),
+      Text('Başka klasöre taşı'),
+    ],
+  ),
+),
   const PopupMenuItem(
     value: 'delete',
     child: Row(
