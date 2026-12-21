@@ -654,7 +654,6 @@ try {
     return Scaffold(
       
       appBar: AppBar(
-            appBar: AppBar(
         title: const Text('Yedekleme ve Geri Yükleme'),
         backgroundColor: const Color(0xFF1976D2),
         foregroundColor: Colors.white,
