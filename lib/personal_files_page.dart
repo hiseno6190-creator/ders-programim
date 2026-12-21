@@ -470,34 +470,45 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
   }
 
   Future<void> deleteFolder(Directory folder) async {
-    final folderName = folder.path.split(Platform.pathSeparator).last;
+  final folderName =
+      folder.path.split(Platform.pathSeparator).last;
 
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Klasör silinsin mi?'),
-        content: Text(
-          '$folderName klasörü ve içindeki bütün dosyalar kalıcı olarak silinecek. Emin misiniz?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Vazgeç'),
+  final confirm = isPinned(folder)
+      ? await confirmPinnedDelete(
+          'Sabitlenmiş klasörü sil',
+          '$folderName klasörü ve içindeki bütün dosyalar '
+              'kalıcı olarak silinecek.',
+        )
+      : await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Klasör silinsin mi?'),
+            content: Text(
+              '$folderName klasörü ve içindeki bütün dosyalar '
+              'kalıcı olarak silinecek. Emin misiniz?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, true),
+                child: const Text('Sil'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
-    );
+        ) ??
+        false;
 
-    if (confirm != true) return;
+  if (!confirm) return;
 
-    await folder.delete(recursive: true);
-    await refreshFiles();
-    showMessage('Klasör ve içeriği silindi.');
-  }
+  await folder.delete(recursive: true);
+  await refreshFiles();
+  showMessage('Klasör ve içeriği silindi.');
+}
   
   List<Directory> getAllFolders() {
     final folders = <Directory>[];
@@ -830,36 +841,92 @@ Future<void> moveFolder(Directory folder) async {
   }
 
   Future<void> deleteFile(File file) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Dosya silinsin mi?'),
-        content: Text(
-          '${file.uri.pathSegments.last} uygulamadaki dosyalarınızdan silinecek.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
-            child: const Text('Vazgeç'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
-    );
+  final fileName = file.uri.pathSegments.last;
 
-    if (confirm != true) return;
+  final confirm = isPinned(file)
+      ? await confirmPinnedDelete(
+          'Sabitlenmiş dosyayı sil',
+          '$fileName dosyası kalıcı olarak silinecek.',
+        )
+      : await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Dosya silinsin mi?'),
+            content: Text(
+              '$fileName uygulamadaki dosyalarınızdan silinecek.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, true),
+                child: const Text('Sil'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
 
-    await file.delete();
-    await refreshFiles();
+  if (!confirm) return;
+
+  await file.delete();
+  await refreshFiles();
+  showMessage('Dosya silindi.');
   }
+Future<bool> confirmPinnedDelete(
+  String title,
+  String content,
+) async {
+  bool approved = false;
 
+  return await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, updateDialog) => AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(content),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: approved,
+                  title: const Text(
+                    'Bu sabitlenmiş öğeyi silmek istediğimi onaylıyorum.',
+                  ),
+                  onChanged: (value) {
+                    updateDialog(() {
+                      approved = value ?? false;
+                    });
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.pop(dialogContext, false),
+                child: const Text('Vazgeç'),
+              ),
+              FilledButton(
+                onPressed: approved
+                    ? () => Navigator.pop(dialogContext, true)
+                    : null,
+                child: const Text('Sil'),
+              ),
+            ],
+          ),
+        ),
+      ) ??
+      false;
+}
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
