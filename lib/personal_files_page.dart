@@ -866,29 +866,21 @@ class _PersonalFilesPageState extends State<PersonalFilesPage> {
     vertical: 5,
   ),
   child: ListTile(
-                              leading: const Icon(
-                                Icons.folder,
-                                color: Colors.amber,
-                              ),
-                              title: Row(
+                              leading: Row(
+  mainAxisSize: MainAxisSize.min,
   children: [
-    Expanded(
-      child: Text(
-        name,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.black,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+    const Icon(
+      Icons.folder,
+      color: Colors.amber,
     ),
-    if (isPinned(entry))
+    if (isPinned(entry)) ...[
+      const SizedBox(width: 8),
       const Icon(
         Icons.push_pin,
         color: Colors.red,
         size: 18,
       ),
+    ],
   ],
 ),
                               trailing: Row(
